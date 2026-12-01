@@ -236,9 +236,38 @@ def copy_bytes(root):
     return sum(path.stat().st_size for path in root.rglob('*') if path.is_file())
 
 
+def previous_completed_staging_output():
+    record = c.R / 'previous-maintenance.json'
+    seen = {c.R}
+    while record.is_file() and not record.is_symlink():
+        previous = c.read(record)
+        if not previous.get('candidate'):
+            break
+        output = Path(previous['candidate'])
+        if not output.is_absolute() or output != output.resolve() or output in seen:
+            break
+        if (previous.get('state') == 'completed' and previous.get('scope') == 'staging-local-repair'
+                and previous.get('world') == str(c.W)):
+            assert previous.get('receipt') == str(output / 'staging-repair-result.json'), 'Old staging lease points to another result'
+            return output
+        seen.add(output)
+        record = output / 'previous-maintenance.json'
+    return None
+
+
 def retire_replaced_package_rollbacks(result, batch, live_path, backup_state):
     from family_update.cleanup_copies import absolute_paths
     from family_update.retention import _assert_idle, _mount_paths, _walk
+
+    captured = result['capture_world_backup']
+    if captured:
+        retired = map(Path, result['backup_rotation']['retired'])
+        outputs = [backup.parent for backup in retired if backup.name == 'world-backup']
+    else:
+        previous = previous_completed_staging_output()
+        if previous is None:
+            return []
+        outputs = [previous]
 
     cleanup_path = Path(c.read(c.AUTHORIZATION)['live_config']).with_name('cleanup.json')
     cleanup = c.read(cleanup_path)
@@ -246,8 +275,11 @@ def retire_replaced_package_rollbacks(result, batch, live_path, backup_state):
     expected_namespace = cleanup['retention_pid_namespace']
     assert os.readlink('/proc/self/ns/pid') == expected_namespace, 'Package retirement must observe the configured host process namespace'
     state = c.read(backup_state)
-    current = next(row for row in state['current'] if row['world'] == str(c.W))
-    assert Path(current['backup']) == c.R / 'world-backup', 'Current staging recovery point changed'
+    if captured:
+        current = next(row for row in state['current'] if row['world'] == str(c.W))
+        assert Path(current['backup']) == c.R / 'world-backup', 'Current staging recovery point changed'
+    else:
+        assert any(previous.is_relative_to(Path(root).resolve()) for root in state['backup_roots']), 'Old staging output is outside the shared backup roots'
     lease = c.read(c.LEASE)
     assert lease.get('candidate') == str(c.R) and lease.get('state') == 'completed', 'Maintenance owner changed'
     assert c.read(c.CONFIG_PATH) == c.CONFIG and c.read(c.CONFIG['staging_repair']['source_batch']) == batch, 'Current staging inputs changed'
@@ -258,25 +290,25 @@ def retire_replaced_package_rollbacks(result, batch, live_path, backup_state):
     references += list(absolute_paths(c.read(c.Q / 'senluo-policy.json')))
     references += list(absolute_paths(c.read(Path(live['quality_dir']) / 'senluo-policy.json')))
     removed = []
-    for name in result['backup_rotation']['retired']:
-        old_backup = Path(name)
-        if old_backup.name != 'world-backup' or old_backup.parent == c.R:
+    for output in outputs:
+        if output == c.R:
             continue
-        report_path = old_backup.parent / 'staging-repair-result.json'
-        if not report_path.is_file():
+        report_path = output / 'staging-repair-result.json'
+        if not report_path.is_file() or report_path.is_symlink():
             continue
         old = c.read(report_path)
-        target = old_backup.parent / 'package-rollback'
+        target = output / 'package-rollback'
         if not target.exists():
             continue
         assert old['state'] == 'staging_deployed_running' and old['world'] == str(c.W), 'Old staging deployment is not completed on this world'
         assert old['completed_at'] < result['completed_at'], 'Old staging deployment is not superseded'
         assert old['readback']['summary']['status'] == 'RUNNING', 'Old staging deployment has no successful readback'
-        assert old['world_backup'] == str(old_backup) and old['package_rollback'] == str(target), 'Old staging copy ownership differs'
+        backups = {str(output / 'world-backup')} if captured else {str(output / 'world-backup'), None}
+        assert old['world_backup'] in backups and old['package_rollback'] == str(target), 'Old staging copy ownership differs'
         if any(world_backup.overlaps(target, protected) for reference in references
                for protected in (reference, reference.resolve())):
             continue
-        _walk(target, old_backup.parent, _mount_paths())
+        _walk(target, output, _mount_paths())
         _assert_idle(target, Path('/proc'))
         shutil.rmtree(target)
         removed.append(str(target))
@@ -430,10 +462,9 @@ def run(*, execute=False):
             c.atomic(c.LEASE, lease)
             raise
 
-        if capture_world_backup:
-            try:
-                result['retired_package_rollbacks'] = retire_replaced_package_rollbacks(result, batch, live_path, backup_state)
-            except Exception as error:
-                result['package_retirement_warning'] = str(error)
+        try:
+            result['retired_package_rollbacks'] = retire_replaced_package_rollbacks(result, batch, live_path, backup_state)
+        except Exception as error:
+            result['package_retirement_warning'] = str(error)
         c.atomic(result_path, result)
         return result

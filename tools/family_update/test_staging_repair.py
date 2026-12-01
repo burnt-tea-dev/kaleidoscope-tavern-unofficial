@@ -1,6 +1,8 @@
 """Review fixed packs through the real loader, without a server or API calls."""
+from contextlib import ExitStack
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -199,6 +201,66 @@ class StagingBackupPolicyTests(unittest.TestCase):
         }):
             with self.assertRaisesRegex(ValueError, 'only valid inside staging_repair'):
                 c.configure(Path('/fixture/live.json'))
+
+    def test_skip_retires_previous_same_world_rollback_without_backup_rotation(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as patches:
+            root = Path(directory)
+            output, old, other = (root / name for name in ('current', 'previous', 'other-staging'))
+            for run in (output, old, other):
+                (run / 'package-rollback').mkdir(parents=True)
+            world, other_world = (root / name for name in ('world', 'other-world'))
+            quality = root / 'quality'
+            quality.mkdir()
+            config_path, batch_path, lease_path, auth, live, backup_state = (
+                root / (name + '.json') for name in ('config', 'batch', 'lease', 'auth', 'live', 'backup'))
+            config = {'staging_repair': {'source_batch': str(batch_path), 'skip_world_backup': True}}
+            rollback = old / 'package-rollback'
+            report = old / 'staging-repair-result.json'
+            completed = '2026-12-01T01:00:00+00:00'
+            previous = {'state': 'completed', 'scope': 'staging-local-repair', 'world': str(world),
+                        'candidate': str(old), 'receipt': str(report)}
+            write = StagingReviewTests.write
+            write(output / 'previous-maintenance.json', {**previous, 'world': str(other_world),
+                  'candidate': str(other), 'receipt': str(other / report.name)})
+            write(other / 'previous-maintenance.json', previous)
+            write(report, {'state': 'staging_deployed_running', 'world': str(world),
+                  'completed_at': completed, 'readback': {'summary': {'status': 'RUNNING'}},
+                  'world_backup': None, 'package_rollback': str(rollback)})
+            write(config_path, config)
+            write(batch_path, {})
+            write(lease_path, {'candidate': str(output), 'state': 'completed'})
+            write(auth, {'live_config': str(live)})
+            write(live, {'quality_dir': str(quality)})
+            write(root / 'cleanup.json', {'lock_file': str(root / 'lock'), 'lease_file': str(lease_path),
+                  'retention_pid_namespace': os.readlink('/proc/self/ns/pid')})
+            write(backup_state, {'current': [], 'backup_roots': [str(root)],
+                  'protected_worlds': [str(world), str(other_world)]})
+            for key, value in {'R': output, 'W': world, 'B': root / 'server', 'Q': quality,
+                               'AUTHORIZATION': auth, 'LEASE': lease_path, 'LOCK': root / 'lock',
+                               'CONFIG': config, 'CONFIG_PATH': config_path}.items():
+                patches.enter_context(patch.object(c, key, value))
+            idle = patches.enter_context(patch('family_update.retention._assert_idle'))
+            result = {'capture_world_backup': False, 'completed_at': '2026-12-01T02:00:00+00:00',
+                      'candidate': str(root / 'reviewed-candidate')}
+            cleanup = staging_repair.retire_replaced_package_rollbacks
+
+            policy = quality / 'senluo-policy.json'
+            write(policy, {'protected': str(rollback)})
+            self.assertEqual(cleanup(result, {}, live, backup_state), [])
+            self.assertTrue(rollback.is_dir())
+
+            write(policy, {})
+            idle.side_effect = RuntimeError('Rollback is in use')
+            with self.assertRaisesRegex(RuntimeError, 'Rollback is in use'):
+                cleanup(result, {}, live, backup_state)
+            self.assertTrue(rollback.is_dir())
+
+            idle.side_effect = None
+            self.assertEqual(cleanup(result, {}, live, backup_state), [str(rollback)])
+            self.assertFalse(rollback.exists())
+            self.assertTrue(report.is_file())
+            self.assertTrue((output / rollback.name).is_dir())
+            self.assertTrue((other / rollback.name).is_dir())
 
 
 class StagingRunnerTests(unittest.TestCase):
