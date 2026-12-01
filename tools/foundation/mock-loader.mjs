@@ -1,8 +1,8 @@
-/** Reuse the archived deterministic engine double, loading CURRENT pack definitions.
+/** Reuse the deterministic API double, loading CURRENT pack definitions.
  * These tests exercise scripts, not Minecraft client/BDS behaviour.
  */
 import fs from 'node:fs/promises';
-const fixture=new URL('../../history/pre-release-0.6.29/tests/fake-server.js',import.meta.url);
+const fixture=new URL('./fake-server.js',import.meta.url);
 export async function resolve(specifier,context,next){
  if(specifier==='@minecraft/server')return {url:fixture.href,shortCircuit:true};
  if(specifier==='@minecraft/server-ui')return {url:new URL('./mock-ui.mjs',import.meta.url).href,shortCircuit:true};
@@ -11,18 +11,16 @@ export async function resolve(specifier,context,next){
 export async function load(url,context,next){
  if(url!==fixture.href)return next(url,context);
  let source=await fs.readFile(fixture,'utf8');
- source=source.replace('const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));',"const root=fileURLToPath(new URL('../../../',import.meta.url));");
  source=source.replaceAll('minecraft:consumable','Consume').replaceAll("minecraft:splash'","ThrownSplash'").replaceAll("minecraft:lingering'","ThrownLingering'");
  source=source.replace('this.onScreenDisplay={setActionBar:m=>this.messages.push(m)};','this.onScreenDisplay={setActionBar:m=>this.messages.push(m),setTitle:(text,options)=>(this.graphicalTitles??=[]).push({text,options})};');
  source+=`
 // Explicit test-only fixture additions for World Liquor and current stable API.
-// Keep the archived fake-server immutable. Its old delivery IDs and missing
-// Entity.isValid/getRotation do not describe the current production API.
+// Keep compatibility shims for the fixture shared by source checks.
 potionDeliveries.clear();
 for(const [id,item]of [['Consume','minecraft:potion'],['ThrownSplash','minecraft:splash_potion'],['ThrownLingering','minecraft:lingering_potion']])potionDeliveries.set(id,item);
 Object.defineProperty(Entity.prototype,'isValid',{get(){return !this.removed;}});
 Object.defineProperty(Player.prototype,'isValid',{get(){return !this.removed;}});
-// spawnEntity and setRotation already store this.rotation in the archived double.
+// spawnEntity and setRotation already store this.rotation in the double.
 Entity.prototype.getRotation=function(){return {...(this.rotation??{x:0,y:0})};};
 export const EffectTypes={getAll:()=>[]};
 export const EntityTypes={get:()=>undefined}; // This source fixture has no optional UI router.

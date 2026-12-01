@@ -45,7 +45,7 @@ claims、功能見證與失敗／成功原生證據皆保留。本次使用新 T
 `d6dd97bc8e0488dc02d6b3bee34cb91ccd7d505b` 另列於合成紀錄，原 layer
 不改寫。
 
-[來源合成紀錄](../data/main-guide-integration-20261009.json)逐路徑核對
+[來源合成紀錄](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/main-guide-integration-20261009.json)逐路徑核對
 實際輸出。T139 的非身份 bytes 每個檔案都完整來自上述已審查主線或
 trial，沒有未審查的混合檔案。主線 14 個功能 layers 與 trial 原有
 6 個新增 layers 的路徑不相交，原 objects 依序保留，共 20 個 layers；
@@ -78,7 +78,7 @@ CI 以本候選後續實際結果為準，不將先前證據改名。
 
 T139／W116 已在 BDS 1.26.52.3 完成新的首次 20 個與重啟 21 個完整
 案例，兩階段零玩家、零內容錯誤、正常保存停止。嚴格 recorder 也
-通過完整來源／生成輸入／原始日誌綁定；[本版證據](native/T139-W116-20261009.json)
+通過完整來源／生成輸入／原始日誌綁定；[本版證據](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/native/T139-W116-20261009.json)
 保留真實結果。重啟有且只有一次 speed 載入確認，外部 800-tick 刷新
 三 ticks 後為 797 並交還控制；兩阶段的一 tick 隱形均經原生倒數
 2 ticks、script 等待 3 ticks 確认到期。原料數量、metadata、三種合法

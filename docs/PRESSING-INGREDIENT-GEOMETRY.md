@@ -94,7 +94,7 @@ machine native-storage/callback and texture-clock tests remain applicable.
 
 ## Scope of acceptance
 
-The [portable evidence](evidence/blockbench-pressing-card-20261109/README.md)
+The [portable evidence](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/blockbench-pressing-card-20261109/README.md)
 preserves the original baseline and candidate scenes, independent audits and
 raw GUI JPEGs. SOURCE and AFTER agree in isolated broad-face scale; BEFORE is
 half the linear size. The candidate changes only 16 vector fields, 48 scalars,

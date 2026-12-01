@@ -14,7 +14,7 @@
 也確認完整流程在 own effectAdd 被誤當成 foreign handoff 處失敗。
 逐 tick 診斷的 145／146／147 表格來自該固定 source 的 release notes；
 本工作區未取得那份獨立診斷 raw log，來源邊界明列於
-[並行來源審查](../data/parallel-source-review-20261009.json)。
+[並行來源審查](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/parallel-source-review-20261009.json)。
 
 T138 對已取得所有權的原生效果，使用當前原生剩餘時間維持紀錄，允許
 倒數暫停或遞減。效果消失、amplifier 改變、時間延長或未匹配的外部

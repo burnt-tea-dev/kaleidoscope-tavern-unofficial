@@ -1,7 +1,7 @@
 /** ScriptUI 2.2 API boundary double. It does not model client editing limits,
  * multiline rendering, focus, scrolling, text filtering or network timing. */
-export * from '../../history/pre-release-0.6.29/tests/fake-ui.js';
-import {ui} from '../../history/pre-release-0.6.29/tests/fake-ui.js';
+export * from './fake-ui.js';
+import {ui} from './fake-ui.js';
 
 export const DataDrivenScreenClosedReason=Object.freeze({ClientClosed:'ClientClosed',ServerClosed:'ServerClosed',UserBusy:'UserBusy'});
 

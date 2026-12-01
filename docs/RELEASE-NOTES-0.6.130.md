@@ -20,7 +20,7 @@
 固定測試場景的 API 嘗試次數如下；每個場景包含一次同步及原定維護輪次。
 這些數字不是 Minecraft FPS、TPS、CPU 或耗電量測。
 原始前後場景、保留的 helper 數量及來源摘要見
-[展示效率對照](../data/visual-efficiency-comparison-20261008.json)。
+[展示效率對照](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/visual-efficiency-comparison-20261008.json)。
 
 | 場景 | 附近實體搜尋，修前 → 修後 | 重複展示 setter，修前 → 修後 |
 | --- | ---: | ---: |
@@ -90,7 +90,7 @@ inventory、durability、enchantable 或 dyeable 元件時，會保留原物品�
   定向檢查已各在所屬修復工作區執行，完整必需套件由正式 PR CI 驗證。
 - `tools/native/shaker-migration-probe.js` 在隔離完整主包／附屬包中使用
   真正 ItemStack 與箱子，執行舊 ID 遷移、正常保存／重啟、原生 PUT 回調。
-  [結果與精確來源雜湊](../data/native-visual-api-efficiency-20261008.json)
+  [結果與精確來源雜湊](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-visual-api-efficiency-20261008.json)
   綁定被測 T130/W107 完整來源，僅附加兩個明列 observer 檔案及 import；
   不使用 SimulatedPlayer。
 - 新來源追溯以精確檔案前後雜湊和追加審查層保留，舊歷史證據不改寫。

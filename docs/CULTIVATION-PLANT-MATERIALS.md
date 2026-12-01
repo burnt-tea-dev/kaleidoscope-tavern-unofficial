@@ -69,4 +69,4 @@ The bounded Front/Double Blockbench controls use Free-format texture hints,
 not execution of native BP materials. Neither those editor controls nor the
 static checks certify Minecraft client rendering, BDS, saved worlds, LIVE,
 all inventory/held contexts or full-family deployment. See the
-[portable review evidence](evidence/blockbench-plant-culling-20261109/README.md).
+[portable review evidence](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/blockbench-plant-culling-20261109/README.md).
