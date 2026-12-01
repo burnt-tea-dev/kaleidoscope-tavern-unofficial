@@ -1,4 +1,5 @@
 """Review fixed packs through the real loader, without a server or API calls."""
+import importlib.util
 import json
 from pathlib import Path
 import shutil
@@ -198,6 +199,26 @@ class StagingBackupPolicyTests(unittest.TestCase):
         }):
             with self.assertRaisesRegex(ValueError, 'only valid inside staging_repair'):
                 c.configure(Path('/fixture/live.json'))
+
+
+class StagingRunnerTests(unittest.TestCase):
+    def test_execute_rejects_a_noncanonical_runner_before_dispatch(self):
+        spec = importlib.util.spec_from_file_location('family_update_entry', TOOLS / 'family_update.py')
+        entry = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(entry)
+        with patch.object(c, 'configure'), patch.object(c, 'verify_canonical_runner',
+                side_effect=AssertionError('Runner differs')) as verify, patch.object(staging_repair, 'run') as run:
+            with self.assertRaisesRegex(AssertionError, 'Runner differs'):
+                entry.main(['--config', '/fixture/config.json', 'staging-repair', '--execute'])
+            verify.assert_called_once_with()
+            run.assert_not_called()
+
+    def test_staging_checks_merged_tools_without_imposing_live_source_admission(self):
+        with patch.object(c, 'CONFIG', {'staging_repair': {}}), patch.object(c, 'verify_merged_runner') as verify, \
+                patch.object(c, 'source_state') as verify_family:
+            c.verify_canonical_runner()
+        verify.assert_called_once_with()
+        verify_family.assert_not_called()
 
 
 if __name__ == '__main__':
