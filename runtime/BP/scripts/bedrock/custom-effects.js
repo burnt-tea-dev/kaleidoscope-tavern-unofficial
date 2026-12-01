@@ -501,6 +501,10 @@ export function installCustomEffects(){
   if(e.deadEntity?.id)forgetStatusAura(e.deadEntity.id);
  });
  registerEntityLoad(undefined,restoreLivingEffectTrack);
+ world.beforeEvents.entityRemove?.subscribe(({removedEntity})=>{
+  const track=tracks.get(removedEntity.id);
+  if(track&&!track.isPlayer)try{flush(track);}catch(e){error(e);}
+ });
  world.afterEvents.entityRemove?.subscribe(e=>{tracks.delete(e.removedEntityId);fastPlayers.delete(e.removedEntityId);heelsSteps.delete(e.removedEntityId);forgetStatusAura(e.removedEntityId);visionFeedback.forget(e.removedEntityId);});
  world.afterEvents.entityHurt?.subscribe(e=>handleTombRaider(e));
  world.beforeEvents.entityItemPickup?.subscribe(e=>blockTombPickup(e));

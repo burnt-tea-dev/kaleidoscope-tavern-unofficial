@@ -2,16 +2,6 @@
   "schema": 1,
   "againstCommit": "4aeb47d6856c4cfaa50277cd45dd409f67c2e7d7",
   "reviewedChanges": {
-    "runtime/BP/scripts/bedrock/cellar-cabinet.js": {
-      "before": "3af9f7d6640736cb477ffc4d0a7869958d9b9d155aac3f2e020d3f2eb3ea5ab8",
-      "after": "2241b9a400c305fed82367d49e799e5f842c4522c28568903d53ea613b16fad7",
-      "reason": "One helper query per cabinet, group helper sweeps by cabinet, and update actual pose/property differences only. Preserve all inventory, slot, transaction and redstone code. Unloaded blocks are not air."
-    },
-    "runtime/BP/scripts/bedrock/circular-rack.js": {
-      "before": "97f91a5a4b3f81b7ed54ef4d48eb18bbc33122b8b875da46ade3780012405d5a",
-      "after": "d06b616619a3294d1b4ad170ac0d3a7b88c7f3370fb2d138988de7edf07efdd5",
-      "reason": "One helper query per rack, group sweeps, actual-state delta setters and no ambient registration for empty racks. Preserve pose, pop rules and 1/8 particle test."
-    },
     "runtime/BP/scripts/bedrock/java-ambient.js": {
       "before": "788b4c328d58d5d2dd6581a54d2bfa9452846fe207b42f7543708672efc86421",
       "after": "4d2f96b214a8abe9b2f9602cc103e52a78f17d259db8c3d5f1432f8af308a13d",

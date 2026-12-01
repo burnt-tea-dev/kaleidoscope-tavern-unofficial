@@ -19,8 +19,11 @@ SOURCE_GROUPS = {
     'bottleIdentity': ('core/extension-content.js', 'core/bottle-display-schema.js', 'core/quality-tooltip.js', 'bedrock/quality-tooltip.js',
                        'core/bottles.js', 'bedrock/bottles.js', 'bedrock/display-projectiles.js',
                        'bedrock/storage-projectile.js', 'core/projectile-parity.js', 'bedrock/molotov.js', 'core/molotov-fire.js'),
-    'furnitureLifecycle': ('core/furniture.js', 'bedrock/furniture.js', 'bedrock/holder.js'),
+    'furnitureLifecycle': ('core/furniture.js', 'bedrock/furniture.js', 'bedrock/holder.js',
+                           'bedrock/bar-cabinet.js', 'bedrock/cellar-cabinet.js',
+                           'bedrock/circular-rack.js', 'bedrock/tilted-rack.js'),
     'optionalEffectProtocol': ('data/effect-icons.js', 'bedrock/effect-bar.js', 'core/effect-bar.js', 'core/custom-effect-definitions.js'),
+    'drinkFeedback': ('bedrock/drink-effects.js', 'bedrock/immersion.js', 'bedrock/status-aura.js'),
     'machinesAndDecorations': ('bedrock/machines.js', 'core/machines.js', 'bedrock/decorations.js', 'bedrock/tap-sources.js'),
     'sharedGuide': ('core/cookery-guide-publisher.js', 'data/cookery-guide-payload.js', 'data/guide-navigation.js', 'data/guide-copy.js', 'data/guide-native-names.js'),
     'boardLayoutAndText': ('core/boards.js', 'data/board-font.js', 'core/board-layout.js', 'bedrock/board-text.js', 'bedrock/writing-boards.js'),
@@ -40,12 +43,18 @@ GRASS_BOARD_RECIPE = 'runtime/BP/recipes/grass_sandwich_board_from_grass.json'
 PLACED_MOLOTOV = 'runtime/BP/blocks/molotov.json'
 # The current board caller owns its UI dependency; baseline_gate validates exact pair/API identity.
 BOARD_FORM_MANIFEST = 'runtime/BP/manifest.json'
+FURNITURE_BLOCK_SOURCES = frozenset(
+    f'runtime/BP/blocks/stool_{color}.json' for color in (
+        'black', 'blue', 'brown', 'cyan', 'gray', 'green', 'light_blue', 'light_gray',
+        'lime', 'magenta', 'orange', 'pink', 'purple', 'red', 'white', 'yellow',
+    )
+) | {'runtime/BP/blocks/table.json'}
 
 
 def runtime_sources():
     from animated_item_render_contract import runtime_sources as animated_runtime_sources
     from painting_geometry import MODELS as painting_models
-    return frozenset('runtime/BP/scripts/' + name for group in SOURCE_GROUPS.values() for name in group) | LOCALE_SOURCES | {LAMP_RECIPE, GRASS_BOARD_RECIPE, PLACED_MOLOTOV, BOARD_FORM_MANIFEST} | {path.relative_to(ROOT).as_posix() for path in incense_outputs()} | animated_runtime_sources() | frozenset(painting_models.values())
+    return frozenset('runtime/BP/scripts/' + name for group in SOURCE_GROUPS.values() for name in group) | LOCALE_SOURCES | FURNITURE_BLOCK_SOURCES | {LAMP_RECIPE, GRASS_BOARD_RECIPE, PLACED_MOLOTOV, BOARD_FORM_MANIFEST} | {path.relative_to(ROOT).as_posix() for path in incense_outputs()} | animated_runtime_sources() | frozenset(painting_models.values())
 
 
 def check(root=ROOT, *, syntax=True, localization=True):
@@ -54,6 +63,8 @@ def check(root=ROOT, *, syntax=True, localization=True):
         assert path.is_file() and not path.is_symlink() and path.read_text() == expected, ('Native incense output differs from generator', path)
     modules = {name: read_module(root, 'runtime/BP/scripts/' + name, syntax)
                for group in SOURCE_GROUPS.values() for name in group}
+    for name in FURNITURE_BLOCK_SOURCES:
+        json.loads((root / name).read_text())
     entrypoint = read_module(root, 'runtime/BP/scripts/main.js', False)
     for module, names in (
         ('./core/registry.js', {'ExtensionRegistry'}),

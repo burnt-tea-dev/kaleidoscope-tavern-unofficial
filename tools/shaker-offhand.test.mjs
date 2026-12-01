@@ -212,9 +212,13 @@ test('server-only diagnostics distinguish bypass, unrecognized item and settled 
  assert.deepEqual(captureWarnings(()=>send(ScriptEventSource.Entity)),[]);
  assert.deepEqual(captureWarnings(()=>send(ScriptEventSource.Server,'other')),[]);
  assert.deepEqual(captureWarnings(()=>send(ScriptEventSource.Server)),[]);
- world.setDynamicProperty('kaleidoscope_tavern:diagnostic_script_events',true);
+ const toggle=(sourceType,message)=>system.afterEvents.scriptEventReceive.emit({id:'kaleidoscope_tavern:diagnostic_script_events',sourceType,message});
+ toggle(ScriptEventSource.Entity,'on');
+ assert.deepEqual(captureWarnings(()=>send(ScriptEventSource.Server)),[]);
+ toggle(ScriptEventSource.Server,'on');
  const logs=captureWarnings(()=>send(ScriptEventSource.Server));
- world.setDynamicProperty('kaleidoscope_tavern:diagnostic_script_events',undefined);
+ toggle(ScriptEventSource.Server,'off');
+ assert.deepEqual(captureWarnings(()=>send(ScriptEventSource.Server)),[]);
  assert.equal(logs.length,1);assert(logs[0].startsWith('[Tavern shaker diagnostics] '));
  assert.deepEqual(f.player.inventory.items,before);assert.equal(f.player.inventory.writes,writes);assert.deepEqual(f.state(),state);
  for(let i=0;i<40;i++){f.player.isSneaking=true;f.click();}

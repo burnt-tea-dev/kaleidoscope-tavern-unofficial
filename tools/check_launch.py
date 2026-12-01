@@ -97,7 +97,10 @@ def main():
         added_then_removed=row['before'] is None and row['beforeProjected'] is None
         assert added_then_removed or (isinstance(row['before'],str) and isinstance(row['beforeProjected'],str) and len(row['before'])==len(row['beforeProjected'])==64),('Invalid removal preimage',name)
         if added_then_removed:
-            assert name in baseline_additions(ROOT),('Removed addition lacks historical review',name)
+            historical_addition=ref.get('historicalNewRuntimeFiles',{}).get(name)
+            assert name in baseline_additions(ROOT) or (
+                historical_addition is not None and historical_addition==row.get('retiredSourceSha256')
+            ),('Removed addition lacks historical review',name)
         if args.baseline:
             if added_then_removed:
                 assert not (args.baseline/name).exists(),('Removed addition existed in baseline',name)

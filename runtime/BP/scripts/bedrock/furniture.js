@@ -193,6 +193,7 @@ export function registerFurnitureComponents({blockComponentRegistry:r}){
  };
  r.registerCustomComponent(NS+':stool',{
   onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'stool');ensureSeat(block);}),
+  onTick:({block})=>optional(()=>ensureSeat(block)),
   onPlayerInteract:nativeBlockUse
  });
  r.registerCustomComponent(NS+':sofa',{
@@ -201,7 +202,10 @@ export function registerFurnitureComponents({blockComponentRegistry:r}){
  });
  r.registerCustomComponent(NS+':table',{
   onPlace:({block})=>optional(()=>syncTableNeighborhood(block.dimension,block.location)),
-  onBreak:afterBreak(syncTableNeighborhood)
+  onBreak:afterBreak(syncTableNeighborhood),
+  onPlayerInteract:({block})=>optional(()=>{
+   if(block.permutation.getState(AXIS)===TABLE_AXIS.Z)syncTable(block);
+  })
  });
  r.registerCustomComponent(NS+':glassware_holder',{
   onPlayerInteract:nativeEmptyHandBlockUse,
@@ -212,6 +216,9 @@ export function registerFurnitureComponents({blockComponentRegistry:r}){
   onBreak:afterBreak(syncBarCounterNeighborhood)
  });
  r.registerCustomComponent(NS+':pendant_lamp',{
+  onBreak:afterBreak((dimension,position)=>{
+   for(const offset of [-1,1])repairVerticalDouble(blockAt(dimension,{...position,y:position.y+offset}));
+  }),
   onPlace:({block})=>{
    const dimension=block.dimension,position={...block.location},type=block.typeId;
    // Script placement writes both halves before the pair is checked.
