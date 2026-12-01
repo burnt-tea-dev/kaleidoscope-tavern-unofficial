@@ -300,7 +300,7 @@ test('removal/load restores saved external rows without charging unloaded wall t
  applyCustomEffect(mob,{effect:NS+':continuous_heal',duration:10,amplifier:0});tickExternalLivingEffects();const before=readStatus(mob.getDynamicProperty(CUSTOM_STATUS_KEY)).entries[0].ticks;
  world.afterEvents.entityRemove.emit({removedEntityId:mob.id});assert(!CUSTOM_TEST.tracks.has(mob.id));system.currentTick+=1000;
  world.afterEvents.entityLoad.emit({entity:mob});assert.equal(readStatus(mob.getDynamicProperty(CUSTOM_STATUS_KEY)).entries[0].ticks,before);
- system.currentTick++;tickExternalLivingEffects();assert.equal(readStatus(mob.getDynamicProperty(CUSTOM_STATUS_KEY)).entries[0].ticks,before-1);mob.remove();
+ system.currentTick++;tickExternalLivingEffects();assert.equal(statusNow(mob).entries[0].ticks,before-1);assert.equal(readStatus(mob.getDynamicProperty(CUSTOM_STATUS_KEY)).entries[0].ticks,before);mob.remove();
 });
 test('vendored SDK bytes match the host repository source of truth',()=>{
  for(const name of ['protocol.js','tavern-extension-client.js','tavern-foundation-client.js','tavern-effects.js'])assert.equal(fs.readFileSync(liquor+'runtime/BP/scripts/sdk/'+name,'utf8'),fs.readFileSync(new URL('../../sdk/'+name,import.meta.url),'utf8'),name);

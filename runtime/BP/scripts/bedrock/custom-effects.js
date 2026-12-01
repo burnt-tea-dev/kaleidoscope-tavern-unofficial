@@ -13,8 +13,8 @@ import {grassStealthPlant} from '../core/grass-stealth-plants.js';
 import {armorShouldWear} from '../core/armor-wear.js';
 import {livingEffectEntity,mobEffectEntity} from '../core/living-effect-entity.js';
 import {motionBlockingHeight} from '../core/motion-blocking-height.js';
-import {CUSTOM_STATUS_KEY,CUSTOM_IMPLEMENTED,CUSTOM_INSTANT,endingStatusActions,readStatus,addStatus,removeStatus,advanceStatus,activeStatus,killHeal,orbVelocity,inflatedAabbIntersects,countdownPulseCrossed,visionRadius,grassStealthEligible,extendedReachDistance,tombRaiderTarget,tombRaiderProc,ardentHeatBreakable,ardentFrontBlocks,highHeelsDirection,highHeelsBlocked,highHeelsNearBoundary,highHeelsTarget} from '../core/custom-effects.js';
-const tracks=new Map(),deaths=new Map(),heelsSteps=new Map(),fastPlayers=new Map(),statusSnapshots=new Map();
+import {CUSTOM_STATUS_KEY,CUSTOM_IMPLEMENTED,CUSTOM_INSTANT,endingStatusActions,readStatus,addStatus,removeStatus,activeStatus,killHeal,orbVelocity,inflatedAabbIntersects,countdownPulseCrossed,visionRadius,grassStealthEligible,extendedReachDistance,tombRaiderTarget,tombRaiderProc,ardentHeatBreakable,ardentFrontBlocks,highHeelsDirection,highHeelsBlocked,highHeelsNearBoundary,highHeelsTarget} from '../core/custom-effects.js';
+const tracks=new Map(),deaths=new Map(),heelsSteps=new Map(),fastPlayers=new Map();
 const visionFeedback=createVisionFeedback();let visionNativeChecked=false,visionNativeType;
 export {TOMB_PICKUP_UNLOCK};
 export const ARDENT_COLLISION_COUNT='kaleidoscope_tavern:ardent_heat_collision_count';
@@ -26,49 +26,87 @@ function indexFastPlayer(p,state,before=state){
  if(state.entries.some(row=>row.id==='kaleidoscope_tavern:ardent_heat'||row.id==='kaleidoscope_tavern:high_heels'||row.id==='kaleidoscope_tavern:grass_stealth'||CUSTOM_INSTANT.includes(row.id))||before.entries.some(row=>row.id==='kaleidoscope_tavern:ardent_heat'||CUSTOM_INSTANT.includes(row.id)))fastPlayers.set(p.id,p);
  else fastPlayers.delete(p.id);
 }
-function write(p,state,settleEnding=true){
- const cached=statusSnapshots.get(p.id),now=system.currentTick;
- const ending=settleEnding&&cached?.tick===now&&cached.player===p?endingStatusActions(cached.before,cached.state):[];
+function withDeadlines(state,now){
+ return {...state,entries:state.entries.map(({ticks,...row})=>({...row,untilTick:now+ticks}))};
+}
+function remainingStatus(state,now){
+ const entries=[];
+ for(const {untilTick,...row} of state.entries)if(untilTick>now)entries.push({...row,ticks:untilTick-now});
+ return {...state,entries};
+}
+function openTrack(p,raw,state){
+ const now=system.currentTick;
+ const track={player:p,isPlayer:p.typeId==='minecraft:player',status:withDeadlines(state,now),settledAt:now,raw};
+ if(track.isPlayer||state.entries.length)tracks.set(p.id,track);
+ return track;
+}
+function getTrack(p){
+ const existing=tracks.get(p.id);
+ if(existing?.player===p)return existing;
+ const raw=p.getDynamicProperty(CUSTOM_STATUS_KEY);
+ return openTrack(p,raw,readStatus(raw));
+}
+function flush(track,state=remainingStatus(track.status,system.currentTick)){
+ const raw=state.entries.length||state.migrations||state.legacyClosed?JSON.stringify(state):undefined;
+ if(track.raw!==raw){
+  track.player.setDynamicProperty(CUSTOM_STATUS_KEY,raw);
+  track.raw=raw;
+ }
+}
+function changed(previous,next){
+ if(previous.legacyClosed!==next.legacyClosed||previous.entries.length!==next.entries.length)return true;
+ if(previous.migrations!==next.migrations&&JSON.stringify(previous.migrations)!==JSON.stringify(next.migrations))return true;
+ return previous.entries.some((row,index)=>{
+  const other=next.entries[index];
+  return row.id!==other.id||row.amplifier!==other.amplifier||row.untilTick!==other.untilTick;
+ });
+}
+function write(p,state,settleEnding=true,persist=true){
+ const track=getTrack(p),now=system.currentTick,snapshot=track.snapshot;
+ const ending=settleEnding&&snapshot?.tick===now?endingStatusActions(snapshot.before,snapshot.state):[];
  if(ending.length){
-  // Java calls the effect with remaining=1, then retires it. Keep that row
-  // visible to native damage/effect callbacks, using the SAME status property.
-  write(p,{...state,entries:[...state.entries,...ending.map(row=>({...row,ticks:1}))]},false);
+  // Keep final-tick rows visible to synchronous callbacks, without saving
+  // temporary rows that are about to expire.
+  write(p,{...state,entries:[...state.entries,...ending.map(row=>({...row,ticks:1}))]},false,false);
   for(const row of ending)try{
    const active=activeStatus(statusNow(p),row.id);
    if(active?.amplifier===row.amplifier&&active.ticks===1&&livingEffectEntity(p))performInstantCustomEffect(p,row.id);
   }catch(e){error(e);}
-  // A native callback can clear or refresh statuses. Retire only the ending
-  // rows still present; retain the callback's writes and any longer renewal.
   const current=statusNow(p),entries=current.entries.filter(row=>!ending.some(old=>old.id===row.id&&old.amplifier===row.amplifier&&row.ticks<=1));
   if(entries.length!==current.entries.length)write(p,{...current,entries},false);
   return;
  }
- const raw=state.entries.length||state.migrations||state.legacyClosed?JSON.stringify(state):undefined;
- const previous=cached?.tick===now&&cached.player===p?cached.raw:p.getDynamicProperty(CUSTOM_STATUS_KEY);
- if(previous!==raw)p.setDynamicProperty(CUSTOM_STATUS_KEY,raw);
- const isPlayer=p.typeId==='minecraft:player';tracks.set(p.id,{player:p,tick:now,isPlayer});
- statusSnapshots.set(p.id,{player:p,tick:now,raw,before:state,state,isPlayer});indexFastPlayer(p,state);indexStatusAura(p,state.entries);
+ const next=withDeadlines(state,now);
+ if(persist&&changed(track.status,next))flush(track,state);
+ track.status=next;
+ track.settledAt=now;
+ track.snapshot={tick:now,before:state,state};
+ if(track.isPlayer||next.entries.length)tracks.set(p.id,track);
+ indexFastPlayer(p,state);indexStatusAura(p,state.entries);
 }
 function statusWindow(p){
- const cached=statusSnapshots.get(p.id),now=system.currentTick;
- if(cached?.tick===now&&cached.player===p)return cached;
- const raw=p.getDynamicProperty(CUSTOM_STATUS_KEY),before=readStatus(raw),previous=tracks.get(p.id);
- // Anchor the first successful read of this loaded handle. Later read-only
- // snapshots still count from the last persisted value; only write moves it.
- const track=previous?.player===p?previous:{player:p,tick:now,isPlayer:p.typeId==='minecraft:player'};
- if(track!==previous&&before.entries.length)tracks.set(p.id,track);
- const state=advanceStatus(before,Math.max(0,now-track.tick));
- const snapshot={player:p,tick:now,raw,before,state,isPlayer:p.typeId==='minecraft:player'};statusSnapshots.set(p.id,snapshot);indexFastPlayer(p,state,before);indexStatusAura(p,state.entries);return snapshot;
+ const track=getTrack(p),now=system.currentTick;
+ if(track.snapshot?.tick===now)return track.snapshot;
+ const before=remainingStatus(track.status,track.settledAt);
+ const state=now===track.settledAt?before:remainingStatus(track.status,now);
+ track.snapshot={tick:now,before,state};
+ indexFastPlayer(p,state,before);indexStatusAura(p,state.entries);
+ return track.snapshot;
 }
 export function statusNow(p){return statusWindow(p).state;}
 function statusForMutation(p){
  const {before,state}=statusWindow(p);
  // Resolve elapsed callbacks before merging a new grant or legacy import.
- // Otherwise a renewed row could replace the old instance's last tick.
  if(endingStatusActions(before,state).length)writeAdvancedState(p,before,state);
  return statusNow(p);
 }
-export function clearCustomEffects(p){let previous;try{previous=readStatus(p.getDynamicProperty(CUSTOM_STATUS_KEY));}catch{previous={schema:1,entries:[]};}forgetTipsyVisual(p.id);write(p,{...previous,schema:1,entries:[],legacyClosed:true},false);tracks.delete(p.id);heelsSteps.delete(p.id);}
+export function clearCustomEffects(p){
+ let track;
+ try{track=getTrack(p);}catch{track=openTrack(p,p.getDynamicProperty(CUSTOM_STATUS_KEY),{schema:1,entries:[]});}
+ forgetTipsyVisual(p.id);
+ write(p,{...remainingStatus(track.status,system.currentTick),entries:[],legacyClosed:true},false);
+ heelsSteps.delete(p.id);
+}
 export function applyCustomEffect(p,row){
  if(!livingEffectEntity(p))return false;
  const definition=externalEffectDefinition(row.effect);
@@ -126,7 +164,7 @@ export function effectSnapshotEntities(){
  for(const [id,track] of tracks){
   const entity=track.player;
   if(seen.has(id))continue;
-  if(!livingEffectEntity(entity)){tracks.delete(id);statusSnapshots.delete(id);continue;}
+  if(!livingEffectEntity(entity)){tracks.delete(id);continue;}
   result.push(entity);
  }
  return result;
@@ -135,22 +173,24 @@ export function tickExternalLivingEffects(){
  for(const [id,track] of tracks){
   const entity=track.player;if(track.isPlayer)continue;
   try{
-   if(!livingEffectEntity(entity)){tracks.delete(id);statusSnapshots.delete(id);continue;}
+   if(!livingEffectEntity(entity)){tracks.delete(id);continue;}
    const {before,state}=statusWindow(entity);
    pulseCountdown(entity,before,state,'kaleidoscope_tavern:vision',50,pulseVision);
    write(entity,state);
-   if(!state.entries.length){tracks.delete(id);statusSnapshots.delete(id);}
-  }catch(e){tracks.delete(id);statusSnapshots.delete(id);error(e);}
+   if(!state.entries.length){tracks.delete(id);}
+  }catch(e){tracks.delete(id);error(e);}
  }
 }
 function restoreLivingEffectTrack(entity){
  if(entity?.typeId==='minecraft:player'||!livingEffectEntity(entity))return;
  try{
   restoreStatusAura(entity);
+  if(tracks.get(entity.id)?.player===entity)return;
   const raw=entity.getDynamicProperty(CUSTOM_STATUS_KEY);if(raw===undefined)return;
   const state=readStatus(raw);if(!state.entries.length)return;
   // A new loaded handle starts a new online clock. Do not subtract unloaded time.
-  tracks.delete(entity.id);statusSnapshots.delete(entity.id);write(entity,state);
+  openTrack(entity,raw,state);
+  statusNow(entity);
  }catch(e){error(e);}
 }
 function stealthPlant(block){
@@ -400,12 +440,18 @@ export function importExternalEffects(p,source,raw,definitions){
  const rows=state.legacyClosed||raw===null?[]:migrateLegacyEffects(raw,source,definitions,world.getAbsoluteTime());
  for(const row of rows)state=addStatus(state,row.id,row.ticks,row.amplifier);
  state.migrations={...state.migrations,[source]:digest(raw??'null')};
- const previous=p.getDynamicProperty(CUSTOM_STATUS_KEY),track=tracks.get(p.id);
+ const track=getTrack(p),previous={...track};
  try{write(p,state);check(p.getDynamicProperty(CUSTOM_STATUS_KEY)===JSON.stringify(state),'EFFECT_WRITE_FAILED');}
- catch(error){p.setDynamicProperty(CUSTOM_STATUS_KEY,previous);if(track)tracks.set(p.id,track);else tracks.delete(p.id);statusSnapshots.delete(p.id);indexFastPlayer(p,readStatus(previous));throw error;}
+ catch(error){
+  p.setDynamicProperty(CUSTOM_STATUS_KEY,previous.raw);
+  tracks.set(p.id,previous);
+  const restored=remainingStatus(previous.status,system.currentTick);
+  indexFastPlayer(p,restored);indexStatusAura(p,restored.entries);
+  throw error;
+ }
 }
 export function tickCustomEffects(){
- const players=world.getAllPlayers();const seen=new Set(players.map(p=>p.id));pruneTipsyVisuals(seen);
+ const players=world.getAllPlayers();pruneTipsyVisuals(new Set(players.map(p=>p.id)));
  for(const p of players)try{
   const {before,state}=statusWindow(p),previousArdent=activeStatus(before,'kaleidoscope_tavern:ardent_heat'),currentArdent=activeStatus(state,'kaleidoscope_tavern:ardent_heat');let nextState=state;
   pulseCountdown(p,before,state,'kaleidoscope_tavern:vision',50,pulseVision);
@@ -413,8 +459,6 @@ export function tickCustomEffects(){
   pulseCountdown(p,before,state,'kaleidoscope_tavern:grass_stealth',10,pulseGrassStealth);
   if(!activeStatus(nextState,'kaleidoscope_tavern:high_heels'))heelsSteps.delete(p.id);
   pulseTipsyVisual(p,activeStatus(nextState,TIPSY_ID));
-  if(!nextState.entries.length){write(p,nextState);continue;}
-  // Saving every 5 ticks bounds normal abrupt disconnect loss without ticking while offline.
   write(p,nextState);
   if(activeStatus(nextState,'kaleidoscope_tavern:xp_drain')){
    const feet=p.location,center={...feet,y:feet.y+.5},box=p.getAABB(),location={},volume={};
@@ -429,8 +473,6 @@ export function tickCustomEffects(){
    }
   }
  }catch(e){error(e);}
- for(const [id,t]of tracks)if(t.isPlayer&&!seen.has(id)){try{write(t.player,statusNow(t.player));}catch{/* disconnected player handle may be invalid */}tracks.delete(id);}
- for(const [id,snapshot] of statusSnapshots)if(snapshot.isPlayer&&!seen.has(id)){statusSnapshots.delete(id);fastPlayers.delete(id);heelsSteps.delete(id);forgetStatusAura(id);}
  for(const[id,t]of deaths)if(system.currentTick-t>100)deaths.delete(id);
 }
 export function installCustomEffects(){
@@ -461,12 +503,20 @@ export function installCustomEffects(){
   if(e.deadEntity?.id)forgetStatusAura(e.deadEntity.id);
  });
  world.afterEvents.entityLoad?.subscribe(e=>{restoreLoadedStatusAura(e.entity);restoreLivingEffectTrack(e.entity);});
- world.afterEvents.entityRemove?.subscribe(e=>{tracks.delete(e.removedEntityId);statusSnapshots.delete(e.removedEntityId);fastPlayers.delete(e.removedEntityId);heelsSteps.delete(e.removedEntityId);forgetStatusAura(e.removedEntityId);visionFeedback.forget(e.removedEntityId);});
+ world.afterEvents.entityRemove?.subscribe(e=>{tracks.delete(e.removedEntityId);fastPlayers.delete(e.removedEntityId);heelsSteps.delete(e.removedEntityId);forgetStatusAura(e.removedEntityId);visionFeedback.forget(e.removedEntityId);});
  world.afterEvents.entityHurt?.subscribe(e=>handleTombRaider(e));
  world.beforeEvents.entityItemPickup?.subscribe(e=>blockTombPickup(e));
  world.afterEvents.itemCompleteUse?.subscribe(e=>{if(e.itemStack?.typeId==='minecraft:milk_bucket')try{clearCustomEffects(e.source);}catch(x){error(x);}});
- world.afterEvents.playerSpawn.subscribe(e=>{forgetTipsyVisual(e.player.id);resetStatusAuraOnSpawn(e.player,e.initialSpawn);tracks.delete(e.player.id);heelsSteps.delete(e.player.id);statusSnapshots.delete(e.player.id);fastPlayers.delete(e.player.id);try{if(!e.initialSpawn)clearCustomEffects(e.player);else statusNow(e.player);}catch(x){error(x);}});
- world.afterEvents.playerLeave.subscribe(e=>{forgetTipsyVisual(e.playerId);const t=tracks.get(e.playerId);if(t)try{write(t.player,statusNow(t.player));}catch(x){error(x);}forgetStatusAura(e.playerId);tracks.delete(e.playerId);heelsSteps.delete(e.playerId);statusSnapshots.delete(e.playerId);fastPlayers.delete(e.playerId);});
+ world.afterEvents.playerSpawn.subscribe(e=>{forgetTipsyVisual(e.player.id);resetStatusAuraOnSpawn(e.player,e.initialSpawn);tracks.delete(e.player.id);heelsSteps.delete(e.player.id);fastPlayers.delete(e.player.id);try{if(!e.initialSpawn)clearCustomEffects(e.player);else statusNow(e.player);}catch(x){error(x);}});
+ // The after event exposes only the ID; save while the player handle is valid.
+ world.beforeEvents.playerLeave?.subscribe(({player})=>{
+  const track=tracks.get(player.id);
+  if(track)try{flush(track);}catch(e){error(e);}
+ });
+ world.afterEvents.playerLeave.subscribe(({playerId})=>{
+  forgetTipsyVisual(playerId);forgetStatusAura(playerId);
+  tracks.delete(playerId);heelsSteps.delete(playerId);fastPlayers.delete(playerId);
+ });
  // Initialize players already online when scripts start; spawn handles new joins.
  system.run(()=>{
   for(const p of world.getAllPlayers())try{restoreStatusAura(p);statusNow(p);}catch(e){error(e);}
@@ -477,10 +527,15 @@ export function installCustomEffects(){
    for(const entity of dimension.getEntities())restoreLivingEffectTrack(entity);
   }catch(e){error(e);}
  });
- system.runInterval(tickExternalLivingEffects,1);
- system.runInterval(tickCustomEffects,5);
- system.runInterval(()=>{tickArdentHeat();tickEndingPlayerEffects();},1);
- system.runInterval(tickHighHeels,1);
- system.runInterval(tickGrassStealth,1);
+ let playerTick=0;
+ system.runInterval(()=>{
+  tickExternalLivingEffects();
+  if(++playerTick===5){playerTick=0;tickCustomEffects();}
+  tickArdentHeat();tickEndingPlayerEffects();
+  tickHighHeels();tickGrassStealth();
+  if(system.currentTick%100===0)for(const track of tracks.values()){
+   if(track.status.entries.length)try{flush(track);}catch(e){error(e);}
+  }
+ },1);
 }
-export const CUSTOM_TEST={tracks,deaths,heelsSteps,fastPlayers,statusSnapshots,ardentArmorOrBare};
+export const CUSTOM_TEST={tracks,deaths,heelsSteps,fastPlayers,ardentArmorOrBare};
