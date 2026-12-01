@@ -132,11 +132,30 @@ test('migration failure rolls back snapshots, receipts and fast-player index',()
  const raw=JSON.stringify({buff:{end:system.currentTick+100,amplifier:0}});assert.throws(()=>importExternalEffects(p,'peer',raw,[definition]),/injected/);assert.equal(p.dp.get(STATUS),before);assert.equal(statusNow(p).entries.length,1);assert.equal(CUSTOM_TEST.fastPlayers.has(p.id),true);
  importExternalEffects(p,'peer',raw,[definition]);assert.equal(statusNow(p).entries.length,2);assert.ok(statusNow(p).migrations.peer);importExternalEffects(p,'peer',raw,[definition]);assert.equal(statusNow(p).entries.length,2);
 });
-test('spawn, respawn and leave clear cached handles without ticking offline',()=>{
- installCustomEffects();const p=new Player(new Dimension());p.dp.set(STATUS,JSON.stringify({schema:1,entries:[{id:NS+':high_heels',ticks:100,amplifier:0}]}));world.players=[p];world.afterEvents.playerSpawn.emit({player:p,initialSpawn:true});assert.equal(CUSTOM_TEST.fastPlayers.has(p.id),true);
+test('heartbeat and leave save remaining ticks and respawn clears saved effects',()=>{
+ system.currentTick=Math.ceil(system.currentTick/100)*100;
+ const existingTimers=new Set(system.timers.keys());
+ installCustomEffects();
+ const timers=[...system.timers.entries()].filter(([id,timer])=>!existingTimers.has(id)&&timer.period===1);
+ assert.equal(timers.length,1);
+ const tick=timers[0][1].fn,p=new Player(new Dimension());
+ p.dp.set(STATUS,JSON.stringify({schema:1,entries:[{id:NS+':high_heels',ticks:200,amplifier:0}]}));
+ world.players=[p];
+ world.afterEvents.playerSpawn.emit({player:p,initialSpawn:true});
+ assert.equal(CUSTOM_TEST.fastPlayers.has(p.id),true);
+ system.currentTick+=99;tick();
+ assert.equal(JSON.parse(p.dp.get(STATUS)).entries[0].ticks,200);
+ system.currentTick++;tick();
+ assert.equal(JSON.parse(p.dp.get(STATUS)).entries[0].ticks,100);
  system.currentTick+=9;world.beforeEvents.playerLeave.emit({player:p});
  assert.equal(JSON.parse(p.dp.get(STATUS)).entries[0].ticks,91);
- world.afterEvents.playerLeave.emit({playerId:p.id});assert.equal(CUSTOM_TEST.tracks.has(p.id),false);assert.equal(CUSTOM_TEST.fastPlayers.has(p.id),false);system.currentTick+=1000;world.afterEvents.playerSpawn.emit({player:p,initialSpawn:true});assert.equal(statusNow(p).entries[0].ticks,91);world.afterEvents.playerSpawn.emit({player:p,initialSpawn:false});assert.equal(statusNow(p).entries.length,0);
+ world.afterEvents.playerLeave.emit({playerId:p.id});
+ assert.equal(CUSTOM_TEST.tracks.has(p.id),false);
+ assert.equal(CUSTOM_TEST.fastPlayers.has(p.id),false);
+ system.currentTick+=1000;world.afterEvents.playerSpawn.emit({player:p,initialSpawn:true});
+ assert.equal(statusNow(p).entries[0].ticks,91);
+ world.afterEvents.playerSpawn.emit({player:p,initialSpawn:false});
+ assert.equal(statusNow(p).entries.length,0);
 });
 
 test('sparse ambient cache invalidates on movement, new emitter and removal; dense uses source pass',()=>{
