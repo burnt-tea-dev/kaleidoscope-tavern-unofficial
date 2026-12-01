@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeItems,glasswareStorageKey} from './native-item-storage.js';
 import {storageFeedback} from './pickup-feedback.js';
 import {tickStorageVisuals} from './storage-visual-maintenance.js';
@@ -10,7 +11,7 @@ import {nativeEmptyHandBlockUse,nativeBlockUse,registerJavaBlockUseHandler,settl
 import {setWithWater,waterAt} from './waterlogging.js';
 /** C6 static furniture authority + recoverable native seat helpers. No Cookery/player.json changes. */
 import {world,system,BlockPermutation} from '@minecraft/server';
-import {NS,COLORS,LIGHT_COLORS,FACING,CONNECTION,AXIS,POSITION,HALF,ATTACH_FACE,SEAT_ANCHOR,SOFA_CONNECTION,SOFA_SEAT_ID,TABLE_AXIS,TABLE_POSITION,TABLE_CARDINAL,tableAxisFromCardinal,tableCardinalForAxis,DOUBLE_HALF,GLASSWARE_SLOTS,furnitureItem,scriptedFurnitureItem,furnitureBlock,itemId,blockId,seatEntityId,seatFurniture,dyeColor,anchorKey,anchorPosition,facingFromCardinal,facingForYaw,facingForFace,facingYaw,facingVector,relativeSeatYaw,faceOffset,verticalDoublePartner,paintingPlacementState,connectedFurnitureConnection,tablePlacementState,tableRepairState,glasswareHolderSlot} from '../core/furniture.js';
+import {NS,COLORS,LIGHT_COLORS,FACING,CONNECTION,AXIS,POSITION,HALF,ATTACH_FACE,SEAT_ANCHOR,SOFA_CONNECTION,SOFA_SEAT_ID,TABLE_AXIS,TABLE_POSITION,TABLE_CARDINAL,tableAxisFromCardinal,tableCardinalForAxis,DOUBLE_HALF,GLASSWARE_SLOTS,furnitureItem,scriptedFurnitureItem,furnitureBlock,itemId,blockId,seatId,seatEntityId,seatFurniture,dyeColor,anchorKey,anchorPosition,facingFromCardinal,facingForYaw,facingForFace,facingYaw,facingVector,relativeSeatYaw,faceOffset,verticalDoublePartner,paintingPlacementState,connectedFurnitureConnection,tablePlacementState,tableRepairState,glasswareHolderSlot} from '../core/furniture.js';
 import {Locks} from '../core/storage.js';
 import {check} from '../core/util.js';
 import {isPlainIngredient} from '../core/inventory.js';
@@ -265,7 +266,7 @@ export function installFurnitureEvents(){
   verify:({player,block,snapshot,dimension,location})=>{isNear(player,dimension,location);sameHand(player,snapshot.hand);check(block.permutation.getState(FACING)===snapshot.facing,'BLOCK_CHANGED');},
   recover:({player,block})=>recoverFurniture(player,block)
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(seatFurniture(e.entity.typeId)){helpers.set(e.entity.id,e.entity);system.run(()=>maintainSeat(e.entity));}});
+ registerEntityLoad([SOFA_SEAT_ID,...COLORS.map(seatId)],entity=>{helpers.set(entity.id,entity);system.run(()=>maintainSeat(entity));});
  system.runInterval(tickFurniture,20);
 }
 export const FURNITURE_TEST={helpers,locks};

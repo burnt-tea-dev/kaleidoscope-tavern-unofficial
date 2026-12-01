@@ -1,5 +1,6 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeStorageView} from './native-item-storage.js';
-import {storageHelpersByAnchor,syncStorageVisualPose} from './storage-visual-maintenance.js';
+import {storageHelpersByAnchor,syncStorageVisualPose,registerStorageVisualMaintenance} from './storage-visual-maintenance.js';
 import {externalVisual,isExternalVisual} from '../core/extension-content.js';
 import {nativeEmptyHandBlockUse} from './java-placement-router.js';
 import {world,system,BlockPermutation} from '@minecraft/server';
@@ -60,7 +61,7 @@ export function installCellarCabinetEvents(){
   },
   recover:({player,block,revision})=>recoverCellarCabinet(player,block,{expectedRevision:revision})
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(e.entity.isValid&&isExternalVisual(e.entity.typeId,HELPER)){visuals.set(e.entity.id,e.entity);system.run(()=>maintainCellarCabinetVisual(e.entity));}});
- system.runInterval(tickCellarCabinets,20);
+ registerEntityLoad(HELPER,entity=>{if(entity.isValid){visuals.set(entity.id,entity);system.run(()=>maintainCellarCabinetVisual(entity));}},{externalVisuals:true});
+ registerStorageVisualMaintenance(tickCellarCabinets);
 }
 export const CELLAR_CABINET_TEST={store,visuals,HELPER,ANCHOR};

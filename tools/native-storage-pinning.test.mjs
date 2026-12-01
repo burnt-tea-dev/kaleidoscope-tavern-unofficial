@@ -7,7 +7,7 @@ import {BOTTLES} from '../runtime/BP/scripts/data/bottles.js';
 import {bottleBlock} from '../runtime/BP/scripts/core/extension-content.js';
 import {installNativeStoragePinning,reanchorNativeStorageEntity} from '../runtime/BP/scripts/bedrock/native-storage-pinning.js';
 class Stack{
- constructor(typeId,amount,meta){Object.assign(this,{typeId,amount,meta});}
+ constructor(typeId,amount,meta){Object.assign(this,{typeId,amount,meta,maxAmount:64});}
  clone(){return new Stack(this.typeId,this.amount,structuredClone(this.meta));}
 }
 class Signal{listeners=[];subscribe(fn){this.listeners.push(fn);}emit(ev){for(const fn of this.listeners)fn(ev);}}

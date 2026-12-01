@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeStorageView} from './native-item-storage.js';
 import {NATIVE_ITEM_ENTITY,NATIVE_STORAGE_OWNER,nativeItemKey} from '../core/native-item-storage.js';
 import {cellarCabinetRedstoneLaunch} from './cellar-cabinet.js';
@@ -154,7 +155,7 @@ export function createExtensionFurniture(registry){
     const def=definition(block);if(held.id&&!classifier(def)(held.id))return false;
     return choose(block,load(block).state,held.id,face,faceLocation).changed;
    }});
-  world.afterEvents.entityLoad.subscribe(({entity})=>{
+  registerEntityLoad(undefined,entity=>{
    if(entity.isValid&&entity.typeId===NATIVE_ITEM_ENTITY){
     const key=entity.getDynamicProperty(NATIVE_STORAGE_OWNER),deferred=deferredVisuals.get(key);
     if(deferred){deferredVisuals.delete(key);system.run(()=>{try{if(!entity.isValid)return;const block=blockAt(entity.dimension,deferred.target.position);if(block?.typeId===deferred.target.type)tickBlock(block,{background:true});}catch(e){error(e,deferred.target);}});}

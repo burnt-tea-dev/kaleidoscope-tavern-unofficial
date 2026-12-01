@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {registerDiagnosticScriptEvent} from './diagnostic-events.js';
 import {migrateLegacyEffects} from '../core/extension-foundation.js';
 import {check,digest} from '../core/util.js';
@@ -499,7 +500,7 @@ export function installCustomEffects(){
   if(tracks.has(e.deadEntity?.id)||e.deadEntity?.typeId==='minecraft:player')try{clearCustomEffects(e.deadEntity);}catch(x){error(x);}
   if(e.deadEntity?.id)forgetStatusAura(e.deadEntity.id);
  });
- world.afterEvents.entityLoad?.subscribe(e=>restoreLivingEffectTrack(e.entity));
+ registerEntityLoad(undefined,restoreLivingEffectTrack);
  world.afterEvents.entityRemove?.subscribe(e=>{tracks.delete(e.removedEntityId);fastPlayers.delete(e.removedEntityId);heelsSteps.delete(e.removedEntityId);forgetStatusAura(e.removedEntityId);visionFeedback.forget(e.removedEntityId);});
  world.afterEvents.entityHurt?.subscribe(e=>handleTombRaider(e));
  world.beforeEvents.entityItemPickup?.subscribe(e=>blockTombPickup(e));

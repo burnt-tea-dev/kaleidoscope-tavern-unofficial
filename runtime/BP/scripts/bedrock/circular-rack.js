@@ -1,5 +1,6 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeStorageView} from './native-item-storage.js';
-import {storageHelpersByAnchor,syncStorageVisualPose} from './storage-visual-maintenance.js';
+import {storageHelpersByAnchor,syncStorageVisualPose,registerStorageVisualMaintenance} from './storage-visual-maintenance.js';
 import {registerJavaAmbient,unregisterJavaAmbient} from './java-ambient.js';
 import {emitSingle} from './effect-feedback.js';
 import {externalVisual,isExternalVisual} from '../core/extension-content.js';
@@ -60,7 +61,7 @@ export function installCircularRackEvents(){
   },
   recover:({player,block,revision})=>recoverCircularRack(player,block,{expectedRevision:revision})
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(e.entity.isValid&&isExternalVisual(e.entity.typeId,HELPER)){visuals.set(e.entity.id,e.entity);system.run(()=>maintainCircularRackVisual(e.entity));}});
- system.runInterval(tickCircularRackVisuals,20);
+ registerEntityLoad(HELPER,entity=>{if(entity.isValid){visuals.set(entity.id,entity);system.run(()=>maintainCircularRackVisual(entity));}},{externalVisuals:true});
+ registerStorageVisualMaintenance(tickCircularRackVisuals);
 }
 export const CIRCULAR_RACK_TEST={store,visuals,HELPER,ANCHOR};

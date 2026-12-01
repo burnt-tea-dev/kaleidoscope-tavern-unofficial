@@ -1,3 +1,5 @@
+import {system} from '@minecraft/server';
+
 /** Bounded cosmetic maintenance only. Never caches inventory or slot selection. */
 const scans=new WeakMap();
 
@@ -54,4 +56,13 @@ export function syncStorageVisualPose(entity,kindProperty,kind,at,yaw){
  if(Math.abs(rotation.x)>1e-4||Math.abs(delta)>1e-4)entity.setRotation({x:0,y:yaw});
  const current=entity.location;
  if(['x','y','z'].some(axis=>Math.abs(current[axis]-at[axis])>1e-4))entity.tryTeleport(at,{checkForBlocks:false});
+}
+
+const visualMaintenance=[];
+export function registerStorageVisualMaintenance(maintain){
+ visualMaintenance.push(maintain);
+ if(visualMaintenance.length===1)system.runInterval(()=>{
+  for(const run of visualMaintenance)try{run();}
+  catch(error){console.warn('[Tavern storage visuals] '+error);}
+ },20);
 }
