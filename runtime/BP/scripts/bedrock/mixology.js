@@ -417,6 +417,7 @@ export function migrateShakerInventory(player){
  });
 }
 function tick(){
+ const sampleView=system.currentTick%2===0;
  for(const player of world.getAllPlayers())safely(undefined,()=>{
   let hudUpdated=false;
   try{
@@ -432,19 +433,18 @@ function tick(){
    if(elapsed>110){finishUse(player,elapsed,true);return;}
    showShakerProgress(player,elapsed);hudUpdated=true;shakeAudio(player,elapsed);return;
   }
-  // A single view query each tick avoids the former four-tick clear/one-tick
-  // show cycle. Dedicated HUD state persists across other add-ons' title data.
+  const previewEligible=!held||held.typeId===SHAKER||candidate(held.typeId);
+  const showBarrel=barrelHudEnabled(player);
+  if(!previewEligible&&!showBarrel)return;
+  if(!sampleView){hudUpdated=true;return;}
   const hit=player.getBlockFromViewDirection({maxDistance:6});
-  if(hit?.block?.typeId===STATION){
+  if(previewEligible&&hit?.block?.typeId===STATION){
    const key=shakerKey(hit.block.dimension.id,hit.block.location),source=key+'/'+player.selectedSlotIndex+'/'+(held?.typeId??'');
    const packet=shakerPreviews.packet(player.id,source,shakerStore.raw(key),held?.typeId===SHAKER?held.getDynamicProperty(PORTABLE_DATA):undefined);
    showShakerSlotsPacket(player,packet);hudUpdated=true;
-  }else{
-   shakerPreviews.forget(player.id);
-   if(barrelHudEnabled(player)){
-    const barrel=lookedAtBarrelStatus(player,hit?.block);
-    if(barrel){showBarrelHud(player,barrel);hudUpdated=true;}
-   }
+  }else if(showBarrel){
+   const barrel=lookedAtBarrelStatus(player,hit?.block);
+   if(barrel){shakerPreviews.forget(player.id);showBarrelHud(player,barrel);hudUpdated=true;}
   }
   }finally{
    // Unloaded targets, stale held items and cancelled uses must clear the HUD
