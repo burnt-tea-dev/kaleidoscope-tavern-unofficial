@@ -1,3 +1,4 @@
+import {registerDiagnosticScriptEvent} from './diagnostic-events.js';
 import {registerJavaAmbient} from './java-ambient.js';
 import {playWorldSound} from './feedback-diagnostics.js';
 import {inventoryPickupFeedback} from './pickup-feedback.js';
@@ -618,10 +619,10 @@ export function installMixologyEvents(){
   if(event.block?.typeId!==STATION)return;
   traceShakerEvent({stage:event._javaNativeAfter?'nativeBlock':'beforeBlock',player:event.player.id,item:context.itemId,sneaking:event.player.isSneaking===true,cancelled:context.cancelled,reason:event._shakerUseReason??context.rejection,first:event._javaRawFirstEvent??null});
  });
- system.afterEvents.scriptEventReceive.subscribe(event=>{
-  if(event.id!==NS+':shaker_diagnostics'||event.sourceType!==ScriptEventSource.Server||event.message!=='snapshot')return;
+ registerDiagnosticScriptEvent(NS+':shaker_diagnostics',event=>{
+  if(event.sourceType!==ScriptEventSource.Server||event.message!=='snapshot')return;
   console.warn('[Tavern shaker diagnostics] '+JSON.stringify(snapshotShakerDiagnostics()));
- },{namespaces:[NS]});
+ });
  registerJavaBlockUseFallback(candidate);
  registerJavaBlockUseWitness({matches:(block,itemId)=>block?.typeId===STATION&&candidate(itemId),
   capture:itemSnapshot,compare:(left,right,{exactAmount=false}={})=>compareItemSnapshot(left,right,{ignoreAmount:!exactAmount})});

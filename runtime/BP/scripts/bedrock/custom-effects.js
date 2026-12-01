@@ -1,3 +1,4 @@
+import {registerDiagnosticScriptEvent} from './diagnostic-events.js';
 import {migrateLegacyEffects} from '../core/extension-foundation.js';
 import {check,digest} from '../core/util.js';
 import {TIPSY_ID} from '../core/tipsy-visual.js';
@@ -486,12 +487,12 @@ export function installCustomEffects(){
    const p=world.getEntity(row.entity);if(livingEffectEntity(p))applyCustomEffect(p,{effect:row.effect,duration:row.duration,amplifier:row.amplifier,operation:row.operation});
   }catch(e){error(e);}
  },{namespaces:['kaleidoscope_tavern']});
- system.afterEvents.scriptEventReceive.subscribe(e=>{
-  if(e.id!=='kaleidoscope_tavern:tipsy_diagnose'||e.sourceEntity?.typeId!=='minecraft:player')return;
+ registerDiagnosticScriptEvent('kaleidoscope_tavern:tipsy_diagnose',e=>{
+  if(e.sourceEntity?.typeId!=='minecraft:player')return;
   const p=e.sourceEntity;
   try{const report=tipsyVisualState(p,activeStatus(statusNow(p),TIPSY_ID));p.sendMessage('[Tavern Tipsy] '+JSON.stringify(report));}
   catch(err){p.sendMessage('[Tavern Tipsy] diagnostics failed: '+String(err));}
- },{namespaces:['kaleidoscope_tavern']});
+ });
 
  world.afterEvents.entityDie.subscribe(e=>{
   handleKill(e);

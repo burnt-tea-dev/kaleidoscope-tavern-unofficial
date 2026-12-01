@@ -91,4 +91,3 @@ export function installHolderEvents(){
  world.afterEvents.entityLoad.subscribe(e=>{if(e.entity.isValid&&isExternalVisual(e.entity.typeId,HELPER)){visuals.set(e.entity.id,e.entity);system.run(()=>maintainHolderVisual(e.entity));}});
  system.runInterval(tickHolderVisuals,20);
 }
-export const HOLDER_TEST={store,visuals,HELPER,ANCHOR};

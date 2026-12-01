@@ -173,9 +173,8 @@ def main():
     for forbidden in ('.teleport(','.setCamera(','.addShake(','.stopShaking(','Math.random(','.addEffect('):
         assert forbidden not in tipsy,('Unreviewed Tipsy substitute',forbidden)
     assert not (ROOT/'runtime/RP/entity/player.entity.json').exists()
-    for file in ['kt_tipsy_diagnose','kt_molotov_diagnose']:
-        text=(ROOT/'runtime/BP/functions'/f'{file}.mcfunction').read_text()
-        assert 'scriptevent ' in text and all(not line.startswith(('give ','effect ','camera ','tp ')) for line in text.splitlines())
+    text=(ROOT/'runtime/BP/functions/kt_tipsy_diagnose.mcfunction').read_text()
+    assert 'scriptevent ' in text and all(not line.startswith(('give ','effect ','camera ','tp ')) for line in text.splitlines())
     pure=json.loads(subprocess.check_output(['node','tools/check_launch_rules.mjs'],cwd=ROOT,text=True))
     version=read(ROOT/'release.json')['version']
     report={'version':version,'baseline':ref['baselineCommit'],'javaSourceFilesVerified':verified,

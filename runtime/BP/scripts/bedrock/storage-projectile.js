@@ -115,4 +115,3 @@ export function installStorageProjectileEvents(){
  world.afterEvents.projectileHitEntity?.subscribe(resolveThrownDrinkImpact);
  world.afterEvents.projectileHitBlock?.subscribe(resolveThrownDrinkImpact);
 }
-export const STORAGE_PROJECTILE_TEST={living,centerDistanceSq};
