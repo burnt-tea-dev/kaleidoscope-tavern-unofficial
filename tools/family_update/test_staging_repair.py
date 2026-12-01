@@ -6,9 +6,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+from family_update import common as c, staging_repair
 from family_update.source_batch import generated_pack
 
 
@@ -155,6 +157,47 @@ class StagingReviewTests(unittest.TestCase):
                 after = self.binding()
                 self.assertNotEqual(after, before)
                 before = after
+
+
+class StagingBackupPolicyTests(unittest.TestCase):
+    def test_skip_reads_stopped_data_without_creating_or_rotating_backup(self):
+        data = {'db/CURRENT': 'saved-bytes'}
+        result = {}
+        output = Path('/fixture/output')
+        world = Path('/fixture/staging')
+        with patch.object(c, 'R', output), patch.object(c, 'W', world), \
+                patch.object(c, 'atomic') as write, \
+                patch.object(staging_repair, 'world_data_files', return_value=data) as read, \
+                patch.object(staging_repair.world_backup, 'capture') as capture, \
+                patch.object(staging_repair.world_backup, 'adopt') as adopt:
+            self.assertEqual(staging_repair.capture_stopped_world(False, Path('/fixture/index.json'), result), data)
+        read.assert_called_once_with(world)
+        write.assert_called_once_with(output / 'stopped-world-data.json', data)
+        capture.assert_not_called()
+        adopt.assert_not_called()
+        self.assertEqual(result, {'state': 'world_data_read_stopped'})
+
+    def test_only_boolean_pack_replacements_can_skip_the_staging_backup(self):
+        options = {'candidate_dir': '/fixture/candidate', 'source_batch': '/fixture/source.json',
+                   'review_file': '/fixture/review.json', 'retire_uuids': []}
+        for changes, message in (
+            ({'skip_world_backup': 'true'}, 'must be a Boolean'),
+            ({'skip_world_backup': True, 'retire_uuids': ['11111111-1111-4111-8111-111111111111']},
+             'only supports pack replacements'),
+        ):
+            with self.subTest(changes=changes), patch.object(c, 'CONFIG', {
+                'memory_budget': {}, 'staging_repair': {**options, **changes},
+            }), patch.object(c, 'read') as read:
+                with self.assertRaisesRegex(AssertionError, message):
+                    staging_repair.configuration()
+                read.assert_not_called()
+
+    def test_live_configuration_rejects_backup_bypass(self):
+        with patch.object(c, 'CONFIG'), patch.object(c, 'CONFIG_PATH'), patch.object(c, 'read', return_value={
+            'schema': 1, 'server_name': 'example-live', 'skip_world_backup': True,
+        }):
+            with self.assertRaisesRegex(ValueError, 'only valid inside staging_repair'):
+                c.configure(Path('/fixture/live.json'))
 
 
 if __name__ == '__main__':

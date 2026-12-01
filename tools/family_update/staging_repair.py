@@ -40,10 +40,13 @@ def configuration():
     assert set(c.CONFIG) <= CONFIG_KEYS, 'Staging repair rejects other deployment/recovery options: ' + str(sorted(set(c.CONFIG) - CONFIG_KEYS))
     assert isinstance(c.CONFIG.get('memory_budget'), dict), 'Use the existing bounded maintenance memory configuration'
     options = c.CONFIG.get('staging_repair')
-    assert isinstance(options, dict) and set(options) == {'candidate_dir', 'source_batch', 'review_file', 'retire_uuids'}, 'Explicit staging_repair candidate, batch, review and retirement selection required'
+    required = {'candidate_dir', 'source_batch', 'review_file', 'retire_uuids'}
+    assert isinstance(options, dict) and required <= options.keys() <= required | {'skip_world_backup'}, 'Explicit staging_repair candidate, batch, review and retirement selection required'
+    assert type(options.get('skip_world_backup', False)) is bool, 'skip_world_backup must be a Boolean'
     candidate, batch, review = (absolute(options[key]) for key in ('candidate_dir', 'source_batch', 'review_file'))
     retired = options['retire_uuids']
     assert isinstance(retired, list) and all(isinstance(uid, str) and str(uuid.UUID(uid)) == uid for uid in retired) and len(set(retired)) == len(retired), 'Retirement requires distinct literal UUIDs'
+    assert not options.get('skip_world_backup') or not retired, 'Skipping the world backup only supports pack replacements'
     auth = c.read(c.AUTHORIZATION)
     assert set(auth) == {'schema', 'scope', 'server_name', 'bds_root', 'world_dir', 'live_config', 'world_backup_state', 'retire_uuids'}, 'Explicit staging target authorization required'
     assert auth['schema'] == 1 and auth['scope'] == 'staging-local-repair', 'Authorization is not for staging local repair'
@@ -195,6 +198,39 @@ def pack_readback(applied, receipt, binding, engine):
             'exact_applied_files_and_refs': True, 'exact_candidate_files_and_refs': exact}
 
 
+def is_world_data(key):
+    return (not key.startswith(('behavior_packs/', 'resource_packs/'))
+            and key not in {'world_behavior_packs.json', 'world_resource_packs.json'})
+
+
+def world_data_files(world):
+    data = {}
+    for path in world.iterdir():
+        if not is_world_data(path.name) or path.name in {'behavior_packs', 'resource_packs'}:
+            continue
+        assert not path.is_symlink(), 'World data is a symlink'
+        if path.is_dir():
+            data.update({path.name + '/' + key: digest for key, digest in c.hashes(path).items()})
+        elif path.is_file():
+            data[path.name] = c.sha(path)
+    return data
+
+
+def capture_stopped_world(capture_world_backup, backup_state, result):
+    if capture_world_backup:
+        backup = c.R / 'world-backup'
+        receipt = c.R / 'world-backup-receipt.json'
+        world_backup.capture(c.W, backup, receipt)
+        result['backup_rotation'] = world_backup.adopt(backup_state, backup, receipt)
+        result['state'] = 'backed_up_stopped'
+        return {key: digest for key, digest in c.read(receipt)['files'].items() if is_world_data(key)}
+
+    before = world_data_files(c.W)
+    c.atomic(c.R / 'stopped-world-data.json', before)
+    result['state'] = 'world_data_read_stopped'
+    return before
+
+
 def copy_bytes(root):
     # Logical size includes expansion of sparse files and hardlinked inputs.
     return sum(path.stat().st_size for path in root.rglob('*') if path.is_file())
@@ -250,10 +286,12 @@ def retire_replaced_package_rollbacks(result, batch, live_path, backup_state):
 def run(*, execute=False):
     options, candidate, batch_path, review_path, live_path, backup_state = configuration()
     batch, receipt, review, updates = deployment_inputs(candidate, batch_path, live_path)
+    capture_world_backup = not options.get('skip_world_backup', False)
     if not execute:
         return {'command': 'staging-repair', 'execute': False, 'candidate': str(candidate),
                 'output': str(c.R), 'server': c.SERVER, 'world': str(c.W),
-                'retire_uuids': options['retire_uuids'], 'review_input': review, **LOCAL}
+                'retire_uuids': options['retire_uuids'], 'capture_world_backup': capture_world_backup,
+                'review_input': review, **LOCAL}
     assert review_path.is_file() and c.read(review_path) == review, 'Root direct source review is missing or its exact inputs changed'
     assert not c.R.exists(), 'Preserve existing deployment output; choose a new output_dir'
     # Same maintenance mutex and visible lease as normal family deployment.
@@ -268,7 +306,8 @@ def run(*, execute=False):
         assert c.R.parent.stat().st_dev == c.W.stat().st_dev == c.B.stat().st_dev, 'Package staging and rollback require the server filesystem'
         inputs = {uid: candidate / (pack['side'] + '_packs') / uid for uid, pack in updates.items()}
         pack_bytes = sum(copy_bytes(inputs[uid]) for uid in proposed)
-        space = require_space(c.R.parent, 'Staging stopped backup and package copies', copy_bytes(c.W) + pack_bytes)
+        backup_bytes = copy_bytes(c.W) if capture_world_backup else 0
+        space = require_space(c.R.parent, 'Staging stopped backup and package copies', backup_bytes + pack_bytes)
         c.R.mkdir()
         from family_update.memory_budget import require
         require('deploy')  # Existing light deployment cap; no native stage.
@@ -281,8 +320,9 @@ def run(*, execute=False):
         result = {'state': 'prepared', 'created_at': c.now(), 'server': c.SERVER,
                   'world': str(c.W), 'candidate': str(candidate), 'before': initial,
                   'space': space, 'changed_uuids': proposed, 'retire_uuids': retired,
-                  'world_backup': str(c.R / 'world-backup'),
-                  'world_backup_receipt': str(c.R / 'world-backup-receipt.json'),
+                  'capture_world_backup': capture_world_backup,
+                  'world_backup': str(c.R / 'world-backup') if capture_world_backup else None,
+                  'world_backup_receipt': str(c.R / 'world-backup-receipt.json') if capture_world_backup else None,
                   'package_rollback': str(c.R / 'package-rollback'),
                   'start_requested': False, 'save_database_restored': False, **LOCAL}
         c.atomic(result_path, result)
@@ -302,10 +342,9 @@ def run(*, execute=False):
             assert stopped['status'] == 'STOPPED' and binding_now == binding, 'Staging did not stop on the captured world'
             engine = c.sha(c.B / 'bedrock_server')
             # Normal shutdown can grow the DB; remeasure the stopped copy.
-            result['stopped_space'] = require_space(c.R, 'Stopped staging backup and package copies', copy_bytes(c.W) + pack_bytes)
-            world_backup.capture(c.W, c.R / 'world-backup', c.R / 'world-backup-receipt.json')
-            result['backup_rotation'] = world_backup.adopt(backup_state, c.R / 'world-backup', c.R / 'world-backup-receipt.json')
-            result['state'] = 'backed_up_stopped'
+            backup_bytes = copy_bytes(c.W) if capture_world_backup else 0
+            result['stopped_space'] = require_space(c.R, 'Stopped staging backup and package copies', backup_bytes + pack_bytes)
+            before_world_data = capture_stopped_world(capture_world_backup, backup_state, result)
             c.atomic(result_path, result)
             assert review_binding(candidate, batch_path, live_path)[2] == review and c.read(review_path) == review, 'Reviewed input/candidate/config changed before installation'
             original = installed_inventory()
@@ -361,18 +400,8 @@ def run(*, execute=False):
             for side in ref_backups:
                 c.atomic(c.W / ('world_' + side + '_packs.json'), applied['refs'][side])
             # No DB/metadata write is allowed before normal BDS startup.
-            before = c.read(c.R / 'world-backup-receipt.json')['files']
-            data_files = lambda rows: {key: digest for key, digest in rows.items() if not key.startswith(('behavior_packs/', 'resource_packs/')) and key not in {'world_behavior_packs.json', 'world_resource_packs.json'}}
-            data = {}
-            for path in c.W.iterdir():
-                if path.name in {'behavior_packs', 'resource_packs', 'world_behavior_packs.json', 'world_resource_packs.json'}:
-                    continue
-                assert not path.is_symlink(), 'World data is a symlink'
-                if path.is_dir():
-                    data.update({path.name + '/' + key: digest for key, digest in c.hashes(path).items()})
-                elif path.is_file():
-                    data[path.name] = c.sha(path)
-            assert data == data_files(before), 'World/player/item data changed before normal start'
+            assert world_data_files(c.W) == before_world_data, 'World/player/item data changed before normal start'
+            result['world_data_unchanged_before_start'] = True
             result['installed_readback'] = pack_readback(applied, receipt, binding, engine)
             result['state'] = 'installed_stopped'
             c.atomic(result_path, result)
@@ -401,9 +430,10 @@ def run(*, execute=False):
             c.atomic(c.LEASE, lease)
             raise
 
-        try:
-            result['retired_package_rollbacks'] = retire_replaced_package_rollbacks(result, batch, live_path, backup_state)
-        except Exception as error:
-            result['package_retirement_warning'] = str(error)
+        if capture_world_backup:
+            try:
+                result['retired_package_rollbacks'] = retire_replaced_package_rollbacks(result, batch, live_path, backup_state)
+            except Exception as error:
+                result['package_retirement_warning'] = str(error)
         c.atomic(result_path, result)
         return result

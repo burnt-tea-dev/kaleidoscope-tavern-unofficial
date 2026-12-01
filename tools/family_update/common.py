@@ -49,6 +49,8 @@ def configure(path):
     CONFIG = read(CONFIG_PATH)
     if CONFIG.get('schema') != 1:
         raise ValueError('Unsupported update configuration schema')
+    if 'skip_world_backup' in CONFIG:
+        raise ValueError('skip_world_backup is only valid inside staging_repair')
     if CONFIG.get('prospective_preserved_inputs') or CONFIG.get('extension_performance_validation'):
         raise ValueError('Retired prospective/performance admission; use current-author-curated inputs')
     if 'fresh_world_excluded_groups' in CONFIG:
