@@ -105,11 +105,8 @@ def finalize_receipt():
         reports.append('saved-world-native-storage.json')
     if CONFIG.get('extension_validation'):reports.append(str(Path(CONFIG['extension_validation']).resolve()))
     if CONFIG.get('extension_stable_validation'):
-        from family_update.stable_author_validation import evidence_paths
+        from family_update.current_author_validation import evidence_paths
         reports.extend(ref['path'] for ref in evidence_paths())
-    if CONFIG.get('extension_hud_validation'):
-        from family_update.explicit_hud_validation import evidence_paths
-        reports.extend(map(str,evidence_paths()))
     if CONFIG.get('extension_cache_validation'):
         reports.extend([str(Path(CONFIG['extension_cache_validation']).resolve()), 'cookery-cache-static-validation.json', 'cookery-cache-native-validation.json'])
         cache_static=read(R/'cookery-cache-static-validation.json')
@@ -169,10 +166,7 @@ def finalize_receipt():
 def installation_selection(receipt,original):
     """Install declared curated changes and verified local repairs in one transaction."""
     if CONFIG.get('extension_stable_validation'):
-        from family_update.stable_author_validation import verify_installation
-        verify_installation(receipt)
-    if CONFIG.get('extension_hud_validation'):
-        from family_update.explicit_hud_validation import verify_installation
+        from family_update.current_author_validation import verify_installation
         verify_installation(receipt)
     prior={p['uuid']:p for p in original['packs']}
     assert len(prior)==len(original['packs']), 'Original inventory duplicates an identity'
@@ -255,7 +249,7 @@ def prepare_admission(receipt,original):
     approved=R/'reviewed-family-receipt.json'
     policy=reviewed_family_policy(read(Q/'senluo-policy.json'),approved)
     if CONFIG.get('fresh_world') and CONFIG.get('extension_stable_validation'):
-        from family_update.stable_author_validation import verify_installation
+        from family_update.current_author_validation import verify_installation
         verify_installation(receipt)
     family = receipt['packs'] if CONFIG.get('fresh_world') else installation_selection(receipt,original)[0]
     from family_update.identity_migration import candidate_plan

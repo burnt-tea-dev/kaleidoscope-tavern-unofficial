@@ -51,6 +51,12 @@ def configure(path):
         raise ValueError('Unsupported update configuration schema')
     if 'skip_world_backup' in CONFIG:
         raise ValueError('skip_world_backup is only valid inside staging_repair')
+    if 'extension_hud_validation' in CONFIG:
+        raise ValueError('Retired versioned HUD admission; use current extension evidence')
+    if CONFIG.get('extension_stable_validation') or 'extension_stable_profile' in CONFIG:
+        from family_update.current_author_validation import selected as current_author_selected
+        if not current_author_selected():
+            raise ValueError('Select current-author-curated or current-author-retained for stable admission')
     if CONFIG.get('prospective_preserved_inputs') or CONFIG.get('extension_performance_validation'):
         raise ValueError('Retired prospective/performance admission; use current-author-curated inputs')
     if 'fresh_world_excluded_groups' in CONFIG:
@@ -82,7 +88,7 @@ def configure(path):
                         'preserved_additions', 'preserved_reconciliation', 'approved_runtime_retention',
                         'managed_drift_recovery', 'preserve_captured_experiments', 'startup_reconciliation',
                         'translation_reconciliation', 'extension_cache_validation',
-                        'extension_hud_validation', 'extension_performance_validation']
+                        'extension_performance_validation']
         if any(CONFIG.get(key) for key in incompatible):
             raise ValueError('fresh_world cannot reuse old-world recovery, retained inputs or QA overlays')
     LEASE, LOCK, AUTHORIZATION = (location(key) for key in ['lease_file', 'lock_file', 'authorization_file'])
@@ -419,7 +425,7 @@ def check_live_against_policy(inventory):
 
 
 def external_input_hashes():
-    result={key: sha(Path(CONFIG[key])) for key in ['identity_migration', 'container_recovery_plan','native_actor_recovery_plan','extension_validation','extension_hud_validation','extension_stable_validation','extension_stable_local_artifact','preserved_additions','approved_runtime_retention','native_storage_reanchor_plan'] if CONFIG.get(key)}
+    result={key: sha(Path(CONFIG[key])) for key in ['identity_migration', 'container_recovery_plan','native_actor_recovery_plan','extension_validation','extension_stable_validation','extension_stable_local_artifact','preserved_additions','approved_runtime_retention','native_storage_reanchor_plan'] if CONFIG.get(key)}
     if CONFIG.get('extension_hold_source'):
         path=Path(CONFIG['extension_hold_source'])
         if path.exists():result['extension_hold_source']=sha(path)

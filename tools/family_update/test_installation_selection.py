@@ -24,7 +24,7 @@ class InstallationTests(unittest.TestCase):
  def selection(self):
   with patch.object(m,'R',self.root),patch.object(m,'CONFIG',{}):return m.installation_selection(self.receipt,self.original)
  def test_verified_curated_changes_join_install_while_exact_unchanged_packs_stay_put(self):
-  with patch.object(m,'R',self.root),patch.object(m,'CONFIG',{'extension_stable_validation':'source-proof.json'}),patch('family_update.stable_author_validation.verify_installation'),patch.object(current_author_validation,'installation_targets',return_value=set(self.outputs)) as verify:
+  with patch.object(m,'R',self.root),patch.object(m,'CONFIG',{'extension_stable_validation':'source-proof.json'}),patch('family_update.current_author_validation.verify_installation'),patch.object(current_author_validation,'installation_targets',return_value=set(self.outputs)) as verify:
    family,unchanged=m.installation_selection(self.receipt,self.original)
    verify.assert_called_once_with(self.receipt)
    self.assertEqual({row['uuid'] for row in family},{'owned',*self.outputs})

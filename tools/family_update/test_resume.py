@@ -250,7 +250,8 @@ class ResumeTests(unittest.TestCase):
             workflow.verify_native()
 
     def test_source_binding_only_runs_after_complete_fresh_native_validation(self):
-        with patch('family_update.stable_author_validation.bind_native') as bind:
+        with patch.dict(workflow.CONFIG, {'extension_stable_validation': 'source-proof.json'}), \
+                patch('family_update.current_author_validation.bind_native') as bind:
             self.assertEqual(workflow.verify_native(verified_candidate=self.receipt), self.native)
             bind.assert_called_once_with(self.receipt, self.native)
             bind.reset_mock()

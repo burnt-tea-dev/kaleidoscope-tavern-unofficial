@@ -24,10 +24,7 @@ def verify_extension(receipt,prior):
              (p['uuid'] not in prior or any(p[k]!=prior[p['uuid']][k] for k in ['files','version']))]
     if not changed and not (CONFIG.get('fresh_world') and CONFIG.get('extension_stable_validation')):return []
     if CONFIG.get('extension_stable_validation'):
-        from family_update.stable_author_validation import verify_static
-        return verify_static(receipt,prior)
-    if CONFIG.get('extension_hud_validation'):
-        from family_update.explicit_hud_validation import verify_static
+        from family_update.current_author_validation import verify_static
         return verify_static(receipt,prior)
     if CONFIG.get('extension_cache_validation'):
         from family_update.cookery_cache_validation import verify_static
