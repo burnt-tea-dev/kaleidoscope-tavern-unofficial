@@ -165,7 +165,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 4",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_4"
+            "identifier": "geometry.kt_java.sandwich_base_0"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -173,7 +180,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 5",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_5"
+            "identifier": "geometry.kt_java.sandwich_base_1"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -181,7 +195,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 6",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_6"
+            "identifier": "geometry.kt_java.sandwich_base_2"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -189,7 +210,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 7",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_7"
+            "identifier": "geometry.kt_java.sandwich_base_3"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -197,7 +225,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 8",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_8"
+            "identifier": "geometry.kt_java.sandwich_base_0"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -205,7 +240,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 9",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_9"
+            "identifier": "geometry.kt_java.sandwich_base_1"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -213,7 +255,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 10",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_10"
+            "identifier": "geometry.kt_java.sandwich_base_2"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -221,7 +270,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 11",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_11"
+            "identifier": "geometry.kt_java.sandwich_base_3"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -229,7 +285,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 12",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_12"
+            "identifier": "geometry.kt_java.sandwich_base_0"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -237,7 +300,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 13",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_13"
+            "identifier": "geometry.kt_java.sandwich_base_1"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -245,7 +315,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 14",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_14"
+            "identifier": "geometry.kt_java.sandwich_base_2"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -253,7 +330,14 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 15",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_base_15"
+            "identifier": "geometry.kt_java.sandwich_base_3"
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },

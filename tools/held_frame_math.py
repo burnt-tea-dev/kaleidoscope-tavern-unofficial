@@ -20,20 +20,8 @@ def rotate(axis, degrees):
     i,j={'x':(1,2),'y':(2,0),'z':(0,1)}[axis]
     m[i][i]=m[j][j]=c;m[i][j]=-s;m[j][i]=s
     return m
-def xyz(v): return chain(rotate('x',v[0]),rotate('y',v[1]),rotate('z',v[2]))
 def zyx(v): return chain(rotate('z',v[2]),rotate('y',v[1]),rotate('x',v[0]))
-def rigid_inverse(m):
-    out=identity()
-    for i in range(3):
-        for j in range(3): out[i][j]=m[j][i]
-        out[i][3]=-sum(m[j][i]*m[j][3] for j in range(3))
-    return out
 def point(m,p): return [sum(m[i][j]*p[j] for j in range(3))+m[i][3] for i in range(3)]
-def bedrock_rotation(m):
-    y=math.asin(max(-1,min(1,-m[2][0])))
-    if abs(math.cos(y))<1e-8: raise ValueError('Unreviewed Euler singularity')
-    x=math.atan2(m[2][1],m[2][2]);z=math.atan2(m[1][0],m[0][0])
-    return [-math.degrees(x),-math.degrees(y),math.degrees(z)]
 def bone_matrix(b):
     s=b.get('scale',1);s=[s]*3 if isinstance(s,(int,float)) else s
     p=b.get('position',[0,0,0]);r=b.get('rotation',[0,0,0])

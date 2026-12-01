@@ -11,7 +11,7 @@ let baseGuidePayload;
 const createBaseGuidePayload=()=>({
   "api": 1,
   "id": "kaleidoscope_tavern:tavern",
-  "version": "0.6.232",
+  "version": "0.6.233",
   "order": 250,
   "icon": "textures/ui/guidebook_icons/kt_tavern",
   "titleKey": "title",

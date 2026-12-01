@@ -227,7 +227,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 4",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_4"
+            "identifier": "geometry.kt_java.sandwich_sunflower_0"
           },
           "minecraft:material_instances": {
             "*": {
@@ -242,6 +242,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -249,7 +256,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 5",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_5"
+            "identifier": "geometry.kt_java.sandwich_sunflower_1"
           },
           "minecraft:material_instances": {
             "*": {
@@ -264,6 +271,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -271,7 +285,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 6",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_6"
+            "identifier": "geometry.kt_java.sandwich_sunflower_2"
           },
           "minecraft:material_instances": {
             "*": {
@@ -286,6 +300,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -293,7 +314,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 7",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_7"
+            "identifier": "geometry.kt_java.sandwich_sunflower_3"
           },
           "minecraft:material_instances": {
             "*": {
@@ -308,6 +329,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              270,
+              0
+            ]
           }
         }
       },
@@ -315,7 +343,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 8",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_8"
+            "identifier": "geometry.kt_java.sandwich_sunflower_0"
           },
           "minecraft:material_instances": {
             "*": {
@@ -330,6 +358,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -337,7 +372,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 9",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_9"
+            "identifier": "geometry.kt_java.sandwich_sunflower_1"
           },
           "minecraft:material_instances": {
             "*": {
@@ -352,6 +387,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -359,7 +401,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 10",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_10"
+            "identifier": "geometry.kt_java.sandwich_sunflower_2"
           },
           "minecraft:material_instances": {
             "*": {
@@ -374,6 +416,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -381,7 +430,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 11",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_11"
+            "identifier": "geometry.kt_java.sandwich_sunflower_3"
           },
           "minecraft:material_instances": {
             "*": {
@@ -396,6 +445,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              180,
+              0
+            ]
           }
         }
       },
@@ -403,7 +459,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 12",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_12"
+            "identifier": "geometry.kt_java.sandwich_sunflower_0"
           },
           "minecraft:material_instances": {
             "*": {
@@ -418,6 +474,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -425,7 +488,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 13",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_13"
+            "identifier": "geometry.kt_java.sandwich_sunflower_1"
           },
           "minecraft:material_instances": {
             "*": {
@@ -440,6 +503,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -447,7 +517,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 14",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_14"
+            "identifier": "geometry.kt_java.sandwich_sunflower_2"
           },
           "minecraft:material_instances": {
             "*": {
@@ -462,6 +532,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
@@ -469,7 +546,7 @@
         "condition": "q.block_state('kaleidoscope_tavern:half') == 0 && q.block_state('kaleidoscope_tavern:rotation') == 15",
         "components": {
           "minecraft:geometry": {
-            "identifier": "geometry.kt_java.sandwich_sunflower_15"
+            "identifier": "geometry.kt_java.sandwich_sunflower_3"
           },
           "minecraft:material_instances": {
             "*": {
@@ -484,6 +561,13 @@
               "ambient_occlusion": 0.0,
               "face_dimming": false
             }
+          },
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              90,
+              0
+            ]
           }
         }
       },
