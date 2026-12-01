@@ -31,7 +31,7 @@ def functional_selected(baseline=None):
     return baseline.get('retained_runtime',{}).get('kind')=='current-functional'
 
 def selected():
-    return c.CONFIG.get('extension_stable_profile') in ('current-author-retained',CURATED)
+    return c.CONFIG.get('extension_stable_profile') in c.CURRENT_AUTHOR_PROFILES
 
 def curated_selected():
     return c.CONFIG.get('extension_stable_profile')==CURATED

@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 ENTRY = Path(__file__).resolve().parents[1] / 'family_update.py'
 MODULES = Path(__file__).resolve().parent
+CURRENT_AUTHOR_PROFILES = ('current-author-curated', 'current-author-retained')
 R = B = W = Q = T = LEASE = LOCK = PY = AUTHORIZATION = CONFIG_PATH = Path('.unconfigured')
 C = R / 'release-candidate'
 EXTENSION = None
@@ -54,8 +55,7 @@ def configure(path):
     if 'extension_hud_validation' in CONFIG:
         raise ValueError('Retired versioned HUD admission; use current extension evidence')
     if CONFIG.get('extension_stable_validation') or 'extension_stable_profile' in CONFIG:
-        from family_update.current_author_validation import selected as current_author_selected
-        if not current_author_selected():
+        if CONFIG.get('extension_stable_profile') not in CURRENT_AUTHOR_PROFILES:
             raise ValueError('Select current-author-curated or current-author-retained for stable admission')
     if CONFIG.get('prospective_preserved_inputs') or CONFIG.get('extension_performance_validation'):
         raise ValueError('Retired prospective/performance admission; use current-author-curated inputs')
