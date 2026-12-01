@@ -141,8 +141,7 @@ def runtime_sources(): return frozenset(GEOMETRIES)
 
 def resource_paths():
     return set(runtime_sources()) | {TEXTURE, 'data/baseline-reconciliation.json',
-        'data/launch-repair-reference.json', 'data/efficiency-repair-reference.json',
-        'data/drink-surface-review.json'}
+        'data/launch-repair-reference.json', 'data/drink-surface-review.json'}
 
 
 def check_current_ownership(root):
@@ -153,11 +152,9 @@ def check_current_ownership(root):
     for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
         for layer in ledger.get(section, []):
             assert not owned & set(layer['files']), 'Glowflower returned to a reverse delta'
-    for filename, label in [('launch-repair-reference.json', 'launch'),
-                            ('efficiency-repair-reference.json', 'efficiency')]:
-        ledger = read(root/'data'/filename)
-        for section in ('reviewedChanges', 'newRuntimeFiles', 'removedRuntimeFiles'):
-            assert not owned & set(ledger.get(section, {})), f'Glowflower returned to a historical {label} aggregate'
+    ledger = read(root/'data/launch-repair-reference.json')
+    for section in ('reviewedChanges', 'newRuntimeFiles', 'removedRuntimeFiles'):
+        assert not owned & set(ledger.get(section, {})), 'Glowflower returned to a historical launch aggregate'
     ledger = read(root/'data/drink-surface-review.json')
     assert not owned & set(ledger['files']), 'Glowflower returned to a historical drink-surface hash guard'
 

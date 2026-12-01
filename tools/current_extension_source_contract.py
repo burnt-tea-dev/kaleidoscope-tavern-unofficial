@@ -22,6 +22,8 @@ SOURCE_GROUPS = {
     'furnitureLifecycle': ('core/furniture.js', 'bedrock/furniture.js', 'bedrock/holder.js',
                            'bedrock/bar-cabinet.js', 'bedrock/cellar-cabinet.js',
                            'bedrock/circular-rack.js', 'bedrock/tilted-rack.js'),
+    'sharedRuntimeServices': ('bedrock/storage-visual-maintenance.js', 'bedrock/stateful-storage-router.js',
+                              'bedrock/java-ambient.js', 'bedrock/entity-load.js', 'bedrock/diagnostic-events.js'),
     'optionalEffectProtocol': ('data/effect-icons.js', 'bedrock/effect-bar.js', 'core/effect-bar.js', 'core/custom-effect-definitions.js'),
     'drinkFeedback': ('bedrock/drink-effects.js', 'bedrock/immersion.js', 'bedrock/status-aura.js'),
     'machinesAndDecorations': ('bedrock/machines.js', 'core/machines.js', 'bedrock/decorations.js', 'bedrock/tap-sources.js'),
@@ -115,11 +117,15 @@ def check(root=ROOT, *, syntax=True, localization=True):
     imported(modules['core/furniture.js'], './extension-content.js', {'externalFurnitureDefinition'})
     imported(modules['bedrock/furniture.js'], '../core/furniture.js', {'seatFurniture', 'furnitureBlock', 'seatEntityId'})
     imported(modules['bedrock/furniture.js'], './storage-visual-maintenance.js', {'tickStorageVisuals'})
+    imported(modules['bedrock/furniture.js'], './entity-load.js', {'registerEntityLoad'})
     imported(modules['bedrock/holder.js'], './storage-visual-maintenance.js', {'syncStorageVisualPose', 'registerStorageVisualMaintenance'})
+    imported(modules['bedrock/holder.js'], './stateful-storage-router.js', {'installStatefulStorageRoutes', 'routeStatefulStorageRedstone'})
+    imported(modules['bedrock/circular-rack.js'], './java-ambient.js', {'registerJavaAmbient', 'unregisterJavaAmbient'})
+    imported(modules['bedrock/molotov.js'], './diagnostic-events.js', {'registerDiagnosticScriptEvent'})
     assert entrypoint.count('\n registerHolderComponents,') == 1, 'Holder startup registration is disconnected'
     assert entrypoint.count('\n installHolderEvents,') == 1, 'Holder event installation is disconnected'
     assert 'registerStorageVisualMaintenance(tickHolderVisuals)' in modules['bedrock/holder.js'], 'Holder maintenance is disconnected'
-    assert '},20);' in read_module(root, 'runtime/BP/scripts/bedrock/storage-visual-maintenance.js', False), 'Shared visual maintenance cadence differs'
+    assert '},20);' in modules['bedrock/storage-visual-maintenance.js'], 'Shared visual maintenance cadence differs'
     assert entrypoint.count('\n registerFurnitureComponents,') == 1, 'Furniture startup registration is disconnected'
     assert entrypoint.count('\n installFurnitureEvents,') == 1, 'Furniture event installation is disconnected'
     assert 'system.runInterval(tickFurniture,20)' in modules['bedrock/furniture.js'], 'Furniture maintenance cadence differs'
@@ -167,9 +173,6 @@ def check(root=ROOT, *, syntax=True, localization=True):
     reference = json.loads((root / 'data/launch-repair-reference.json').read_text())
     for section in ('reviewedChanges', 'newRuntimeFiles'):
         assert not sources & set(reference[section]), 'Current extension owner returned to the launch hash aggregate'
-    efficiency = json.loads((root / 'data/efficiency-repair-reference.json').read_text())
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        assert not sources & set(efficiency[section]), 'Current extension owner returned to the efficiency hash aggregate'
     pickup = json.loads((root / 'data/pickup-pick-baseline.json').read_text())
     prefixes = json.loads((root / 'data/pick-block-prefixes.json').read_text())
     assert not sources & (set(pickup['files']) | set(prefixes)), 'Current extension owner returned to the pickup hash aggregate'

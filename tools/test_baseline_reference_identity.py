@@ -212,7 +212,7 @@ class CurrentExtensionSourceTests(unittest.TestCase):
    'runtime/BP/scripts/core/bottles.js','runtime/BP/scripts/bedrock/bottles.js',
    'art/native-incense/zombie_villager.json','art/native-incense/zombie_villager_v2.json','art/native-incense/LICENSE.md',
    'data/baseline-reconciliation.json','data/launch-repair-reference.json',
-   'data/efficiency-repair-reference.json','data/pickup-pick-baseline.json',
+   'data/pickup-pick-baseline.json',
    'data/pick-block-prefixes.json'}:
    target=self.root/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(original/name,target)
  def test_current_owners_use_actual_source_after_the_validated_handoff(self):
@@ -260,7 +260,6 @@ class CurrentExtensionSourceTests(unittest.TestCase):
  def test_historical_body_guards_cannot_reclaim_current_owners(self):
   baseline=self.root/'data/baseline-reconciliation.json';original=json.loads(baseline.read_text())
   launch=self.root/'data/launch-repair-reference.json';launch_original=json.loads(launch.read_text())
-  efficiency=self.root/'data/efficiency-repair-reference.json';efficiency_original=json.loads(efficiency.read_text())
   for name in (
    'runtime/BP/scripts/core/registry.js',
    'runtime/BP/scripts/core/transport.js',
@@ -294,10 +293,6 @@ class CurrentExtensionSourceTests(unittest.TestCase):
       ledger=json.loads(json.dumps(launch_original));ledger[section][name]={};launch.write_text(json.dumps(ledger))
       with self.assertRaisesRegex(AssertionError,'launch hash aggregate'):previous_bytes(self.root,self.root/name)
      launch.write_text(json.dumps(launch_original))
-     for section in ('reviewedChanges','newRuntimeFiles'):
-      ledger=json.loads(json.dumps(efficiency_original));ledger[section][name]={};efficiency.write_text(json.dumps(ledger))
-      with self.assertRaisesRegex(AssertionError,'efficiency hash aggregate'):previous_bytes(self.root,self.root/name)
-     efficiency.write_text(json.dumps(efficiency_original))
  def test_missing_or_empty_actual_quality_feedback_translation_is_rejected(self):
   from current_extension_source_contract import check,COMPLETE_LOCALE_SOURCES,QUALITY_UP_KEY
   for name in COMPLETE_LOCALE_SOURCES:

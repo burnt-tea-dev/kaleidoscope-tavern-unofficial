@@ -387,14 +387,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify source review chain and original baseline
-        run: python tools/efficiency/reference.py .efficiency-baseline
       - name: Production adapters with deterministic native API doubles
-        env:
-          TAVERN_BASELINE_ROOT: .efficiency-baseline
         run: node --experimental-loader ./tools/efficiency/mock-loader.mjs --test tools/efficiency/*.test.mjs
       - name: Compare the same scenes against pinned before and candidate
         run: |
@@ -451,7 +444,7 @@ jobs:
           LIQUOR_SOURCE: ${{ github.workspace }}/liquor
         run: |
           set -o pipefail
-          node --experimental-loader ./tools/foundation/mock-loader.mjs --test tools/foundation/foundation.test.mjs tools/creative-pick.test.mjs tools/pr-integration.test.mjs tools/break-feedback.test.mjs tools/furniture-interaction.test.mjs tools/optional-pendant.test.mjs tools/board-farm-interaction.test.mjs tools/grass-stealth-adapter.test.mjs tools/java-parity-adapter.test.mjs tools/ardent-heat-adapter.test.mjs tools/bloody-mary-adapter.test.mjs tools/high-heels-adapter.test.mjs tools/vision-feedback-adapter.test.mjs tools/molotov-fire-adapter.test.mjs tools/barrel-materials.test.mjs tools/addon-mixology-tags.test.mjs tools/drink-source-labels.test.mjs tools/instant-effect-source.test.mjs tools/cocktail-effect-roll.test.mjs tools/cocktail-tooltip-adapter.test.mjs tools/extension-host-clock.test.mjs tools/drink-completion-lifecycle.test.mjs tools/java-instant-dispatch.test.mjs tools/instant-drink-completion.test.mjs tools/native-storage-pinning.test.mjs tools/shaker-item-retention.test.mjs tools/shaker-offhand.test.mjs tools/machine-native-ingredients.test.mjs tools/status-aura.test.mjs tools/potion-bottle-visual.test.mjs tools/tipsy-opt-in.test.mjs tools/extension-bottle-contract.test.mjs tools/extension-bottle-adapter.test.mjs 2>&1 | tee ../evidence/foundation-and-pick-tests.tap
+          node --experimental-loader ./tools/foundation/mock-loader.mjs --test tools/foundation/foundation.test.mjs tools/creative-pick.test.mjs tools/pr-integration.test.mjs tools/break-feedback.test.mjs tools/furniture-interaction.test.mjs tools/optional-pendant.test.mjs tools/board-farm-interaction.test.mjs tools/grass-stealth-adapter.test.mjs tools/java-parity-adapter.test.mjs tools/ardent-heat-adapter.test.mjs tools/bloody-mary-adapter.test.mjs tools/high-heels-adapter.test.mjs tools/vision-feedback-adapter.test.mjs tools/molotov-fire-adapter.test.mjs tools/barrel-materials.test.mjs tools/addon-mixology-tags.test.mjs tools/drink-source-labels.test.mjs tools/instant-effect-source.test.mjs tools/cocktail-effect-roll.test.mjs tools/cocktail-tooltip-adapter.test.mjs tools/extension-host-clock.test.mjs tools/drink-completion-lifecycle.test.mjs tools/java-instant-dispatch.test.mjs tools/instant-drink-completion.test.mjs tools/native-storage-pinning.test.mjs tools/shaker-item-retention.test.mjs tools/shaker-offhand.test.mjs tools/machine-native-ingredients.test.mjs tools/status-aura.test.mjs tools/potion-bottle-visual.test.mjs tools/extension-bottle-contract.test.mjs tools/extension-bottle-adapter.test.mjs 2>&1 | tee ../evidence/foundation-and-pick-tests.tap
           python tools/test_pick_block.py 2>&1 | tee ../evidence/native-pick-tests.log
           node --experimental-loader ./tools/foundation/mock-loader.mjs --test tools/current-extension-contract.test.mjs 2>&1 | tee ../evidence/current-extension-contract.tap
       - name: Simple effect bar and paired name checks (no client rendering)
@@ -553,7 +546,7 @@ jobs:
       - name: Current adapter integration against deterministic doubles (not native client tests)
         run: node --experimental-loader ./tools/pickup/mock-loader.mjs --test tools/pickup/adapters.test.mjs
       - name: Living effect callbacks, saved reload and player-effect regression
-        run: node --experimental-loader ./tools/foundation/mock-loader.mjs --test tools/java-parity-adapter.test.mjs tools/vision-feedback-adapter.test.mjs tools/bloody-mary-adapter.test.mjs tools/ardent-heat-adapter.test.mjs tools/custom-effect-capacity.test.mjs tools/effect-snapshot-capacity.test.mjs tools/incense-damage-order.test.mjs
+        run: node --experimental-loader ./tools/foundation/mock-loader.mjs --test tools/java-parity-adapter.test.mjs tools/vision-feedback-adapter.test.mjs tools/bloody-mary-adapter.test.mjs tools/ardent-heat-adapter.test.mjs tools/custom-effect-capacity.test.mjs tools/effect-snapshot-capacity.test.mjs tools/incense-damage-order.test.mjs tools/tipsy-opt-in.test.mjs
       - name: Selected native actors and generated incense conversion
         run: |
           python tools/test_incense_native_entities.py

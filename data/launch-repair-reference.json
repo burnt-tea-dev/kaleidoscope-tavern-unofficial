@@ -239,12 +239,6 @@
       "after": "76bdf29559799d3f10b131759bc0811d58f9f83f3c8b881c2f84c9b99d92b75b",
       "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata."
     },
-    "runtime/BP/scripts/bedrock/stateful-storage-router.js": {
-      "before": "5956595116ce5dfa3c781117f76ad82704078819698158f0fa6921b02c20ad00",
-      "beforeProjected": "5956595116ce5dfa3c781117f76ad82704078819698158f0fa6921b02c20ad00",
-      "after": "0d370c09edcb921af513045bdca1ff20af4dcd0f52e3ad18863b5b4855d433d7",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable. 0.6.50: repair coincident drink faces, sofa corner collision, chalkboard strip ordering, native storage gaze selection and Java tag-based guide ingredients. 0.6.52: use the actual InputInfo.lastInputModeUsed property so shared native storage ray selection executes; preserve off-crosshair touch input. 0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. 0.6.63: export the shared gaze-hit helper for the hanging rack; storage block behaviour unchanged. 0.6.63b: convert the shared gaze hit through the measured face basis (east/west faces arrive z-mirrored) so cabinet and rack slot selection matches the aimed shelf on every facing. 0.6.64: pick storage and glassware slots from the player's own aim ray against the reviewed selection box, so no engine face basis (and no unmeasured face) can mirror the pick. 0.6.64: use the aim point for every input mode (touch taps previously kept the engine event hit, which is the mirrored one); log mode/engine/ray/aimed/used for the first twelve picks per session. 2026-09-29 storage root-cause fix: valid touch aim survives absent native hit and diagnostic errors; schema-2 resolved point reflects actual consumer input. No slot/save/render remapping."
-    },
     "runtime/BP/scripts/bedrock/tipsy-visual.js": {
       "before": "d7994fbba6cd911f754ea125fe467a87de3ddf6c3b89b7322194c3896da888a8",
       "beforeProjected": "d7994fbba6cd911f754ea125fe467a87de3ddf6c3b89b7322194c3896da888a8",
@@ -1810,7 +1804,6 @@
     "runtime/RP/models/entity/liquid_barrel_water.geo.json": "eb0a16c9854581b1497708a3c93b368ec40debd0fc02c6b18b28e66366521ae7",
     "runtime/BP/scripts/bedrock/effect-feedback.js": "da270ff1430589bcf324b0acee033d557aa4750911d733be49b6b518f5fd49da",
     "runtime/BP/scripts/bedrock/interaction-particles.js": "28bca29f15001539ff88118d301e3bd0a1da92f53321054349ed59eeae1ac64b",
-    "runtime/BP/scripts/bedrock/java-ambient.js": "788b4c328d58d5d2dd6581a54d2bfa9452846fe207b42f7543708672efc86421",
     "runtime/BP/scripts/core/effect-feedback.js": "32468dfbda917724a99f219014fbe38e96bf73e53c13f4d6fdb682605a5ae1de",
     "runtime/BP/scripts/core/interaction-particles.js": "b7b67cd3f4df3df4f8fd0eb98607541797f7591ebbf4fd5bd39c912609b57bcd",
     "runtime/BP/scripts/core/java-ambient-sampling.js": "c511635e865cce8e7f51a0868e83949d92b073d2c32ff663f1915ade51f81190",
@@ -2125,9 +2118,29 @@
       "retiredSourceCommit": "a5c1e0093c8f14a755d5ea403a4c547744c04c25",
       "retiredSourceSha256": "cfbda3933582450867542f470406517383363e2c11b213017ea05c8c82530fc9"
     },
+    "runtime/BP/functions/kt_c1_kit.mcfunction": {
+      "before": "c391bf0994256ab6caa1c2e2979fcb95a0f283912962f32a484bcf4210cdb697",
+      "beforeProjected": "c391bf0994256ab6caa1c2e2979fcb95a0f283912962f32a484bcf4210cdb697",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c2_kit.mcfunction": {
+      "before": "05ab799f4b6ebb9a5fc2cdfb29737213c1f9386ef1247950fe6a81a85e10a432",
+      "beforeProjected": "05ab799f4b6ebb9a5fc2cdfb29737213c1f9386ef1247950fe6a81a85e10a432",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
     "runtime/BP/functions/kt_c3_kit.mcfunction": {
       "before": "315431de881aa69b7e8bd6d2d8b6e070c8c534d725aac371f3a994e424e99417",
       "beforeProjected": "315431de881aa69b7e8bd6d2d8b6e070c8c534d725aac371f3a994e424e99417",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c4_kit.mcfunction": {
+      "before": "2e38c7aa51960c10234c79953d9f4807559b1d91eaa9063e65620a6c61876827",
+      "beforeProjected": "2e38c7aa51960c10234c79953d9f4807559b1d91eaa9063e65620a6c61876827",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c5_kit.mcfunction": {
+      "before": "869f53391bbb2c3ef12e7fe608dd9aa8287c5ed53d7015bb34e7283ebc7aa180",
+      "beforeProjected": "869f53391bbb2c3ef12e7fe608dd9aa8287c5ed53d7015bb34e7283ebc7aa180",
       "reason": "Retire the pre-release item-grant kit from the playable pack."
     },
     "runtime/BP/functions/kt_c6_kit.mcfunction": {

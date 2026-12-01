@@ -31,6 +31,8 @@
 
 ## 回歸與來源保護
 
+以下命令記錄當日做法。固定舊版程式內容的檢查已退役，目前步驟見 [CI 的 efficiency 工作](../.github/workflows/validation.yml#L372)。
+
 ```bash
 # 有原始基準 checkout 時，亦執行四項 byte-for-byte 保護測試。
 TAVERN_BASELINE_ROOT=<checkout-of-4aeb47d6> node --experimental-loader ./tools/efficiency/mock-loader.mjs --test tools/efficiency/*.test.mjs
