@@ -72,13 +72,6 @@
           16
         ]
       },
-      "minecraft:tick": {
-        "interval_range": [
-          20,
-          20
-        ],
-        "looping": true
-      },
       "kaleidoscope_tavern:table": {},
       "minecraft:item_visual": {
         "geometry": {

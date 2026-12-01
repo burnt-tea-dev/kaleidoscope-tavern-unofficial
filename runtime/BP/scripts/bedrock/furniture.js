@@ -185,7 +185,43 @@ export function maintainSeat(e){
  }catch(x){error(x);helpers.delete(e.id);}
 }
 export function tickFurniture(){cursor=tickStorageVisuals(helpers,cursor,maintainSeat,128);}
-export function registerFurnitureComponents({blockComponentRegistry:r}){r.registerCustomComponent(NS+':stool',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'stool');ensureSeat(e.block);}),onPlayerInteract:nativeBlockUse,onTick:e=>optional(()=>ensureSeat(e.block))});r.registerCustomComponent(NS+':sofa',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'sofa');syncSofaNeighborhood(e.block.dimension,e.block.location);}),onPlayerInteract:nativeBlockUse,onTick:e=>optional(()=>syncSofa(e.block))});r.registerCustomComponent(NS+':table',{onPlace:e=>optional(()=>syncTableNeighborhood(e.block.dimension,e.block.location)),onTick:e=>optional(()=>syncTable(e.block))});r.registerCustomComponent(NS+':glassware_holder',{onPlayerInteract:nativeEmptyHandBlockUse,onPlace:e=>optional(()=>syncNativeFurnitureFacing(e.block,'glassware_holder'))});r.registerCustomComponent(NS+':bar_counter',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'bar_counter');syncBarCounterNeighborhood(e.block.dimension,e.block.location);}),onTick:e=>optional(()=>syncBarCounter(e.block))});r.registerCustomComponent(NS+':pendant_lamp',{onTick:e=>optional(()=>repairVerticalDouble(e.block))});r.registerCustomComponent(NS+':string_light',{});}
+export function registerFurnitureComponents({blockComponentRegistry:r}){
+ const afterBreak=sync=>({block})=>{
+  const dimension=block.dimension,position={...block.location};
+  system.run(()=>optional(()=>sync(dimension,position)));
+ };
+ r.registerCustomComponent(NS+':stool',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'stool');ensureSeat(block);}),
+  onPlayerInteract:nativeBlockUse
+ });
+ r.registerCustomComponent(NS+':sofa',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'sofa');syncSofaNeighborhood(block.dimension,block.location);}),
+  onBreak:afterBreak(syncSofaNeighborhood),onPlayerInteract:nativeBlockUse
+ });
+ r.registerCustomComponent(NS+':table',{
+  onPlace:({block})=>optional(()=>syncTableNeighborhood(block.dimension,block.location)),
+  onBreak:afterBreak(syncTableNeighborhood)
+ });
+ r.registerCustomComponent(NS+':glassware_holder',{
+  onPlayerInteract:nativeEmptyHandBlockUse,
+  onPlace:({block})=>optional(()=>syncNativeFurnitureFacing(block,'glassware_holder'))
+ });
+ r.registerCustomComponent(NS+':bar_counter',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'bar_counter');syncBarCounterNeighborhood(block.dimension,block.location);}),
+  onBreak:afterBreak(syncBarCounterNeighborhood)
+ });
+ r.registerCustomComponent(NS+':pendant_lamp',{
+  onPlace:({block})=>{
+   const dimension=block.dimension,position={...block.location},type=block.typeId;
+   // Script placement writes both halves before the pair is checked.
+   system.run(()=>optional(()=>{
+    const placed=blockAt(dimension,position);
+    if(placed?.typeId===type)repairVerticalDouble(placed);
+   }));
+  }
+ });
+ r.registerCustomComponent(NS+':string_light',{});
+}
 export function installFurnitureEvents(){
  registerJavaBlockUseHandler(e=>{
   if(e.cancel)return;const existing=furnitureBlock(e.block.typeId);if(!existing)return;
@@ -230,6 +266,6 @@ export function installFurnitureEvents(){
   recover:({player,block})=>recoverFurniture(player,block)
  });
  world.afterEvents.entityLoad.subscribe(e=>{if(seatFurniture(e.entity.typeId)){helpers.set(e.entity.id,e.entity);system.run(()=>maintainSeat(e.entity));}});
- system.runInterval(tickFurniture,5);
+ system.runInterval(tickFurniture,20);
 }
 export const FURNITURE_TEST={helpers,locks};
