@@ -64,6 +64,18 @@ function belowHolder(p,b,mode='Touch',hotbar=false){
  p.getBlockFromViewDirection=()=>({block:b,face:'Down',faceLocation:{x:.75,y:.6875,z:.25}});
 }
 
+test('native placement and destruction refresh the adjoining table',()=>{
+ const table=components.get(NS+'table'),{b:left}=setup(NS+'table',{'minecraft:cardinal_direction':'north',[NS+'position']:0});
+ const right=at({...left.location,x:left.location.x+1},NS+'table',{'minecraft:cardinal_direction':'north',[NS+'position']:0});
+ table.onPlace({block:right});
+ assert.notEqual(left.permutation.getState(NS+'position'),0);
+ const brokenBlockPermutation=right.permutation;
+ right.setPermutation(BlockPermutation.resolve('minecraft:air'));
+ table.onBreak({block:right,brokenBlockPermutation});
+ system.advance(1);
+ assert.equal(left.permutation.getState(NS+'position'),0);
+});
+
 test('seat maintenance enumerates only its bounded batch and progresses after invalid handles retire',()=>{
  const helpers=FURNITURE_TEST.helpers;helpers.clear();let enumerated=0;
  for(let i=0;i<8192;i++)helpers.set('unloaded-seat-'+i,{id:'unloaded-seat-'+i,isValid:false});

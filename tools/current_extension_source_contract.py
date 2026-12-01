@@ -104,13 +104,14 @@ def check(root=ROOT, *, syntax=True, localization=True):
     imported(modules['core/furniture.js'], './extension-content.js', {'externalFurnitureDefinition'})
     imported(modules['bedrock/furniture.js'], '../core/furniture.js', {'seatFurniture', 'furnitureBlock', 'seatEntityId'})
     imported(modules['bedrock/furniture.js'], './storage-visual-maintenance.js', {'tickStorageVisuals'})
-    imported(modules['bedrock/holder.js'], './storage-visual-maintenance.js', {'syncStorageVisualPose'})
+    imported(modules['bedrock/holder.js'], './storage-visual-maintenance.js', {'syncStorageVisualPose', 'registerStorageVisualMaintenance'})
     assert entrypoint.count('\n registerHolderComponents,') == 1, 'Holder startup registration is disconnected'
     assert entrypoint.count('\n installHolderEvents,') == 1, 'Holder event installation is disconnected'
-    assert 'system.runInterval(tickHolderVisuals,20)' in modules['bedrock/holder.js'], 'Holder maintenance cadence differs'
+    assert 'registerStorageVisualMaintenance(tickHolderVisuals)' in modules['bedrock/holder.js'], 'Holder maintenance is disconnected'
+    assert '},20);' in read_module(root, 'runtime/BP/scripts/bedrock/storage-visual-maintenance.js', False), 'Shared visual maintenance cadence differs'
     assert entrypoint.count('\n registerFurnitureComponents,') == 1, 'Furniture startup registration is disconnected'
     assert entrypoint.count('\n installFurnitureEvents,') == 1, 'Furniture event installation is disconnected'
-    assert 'system.runInterval(tickFurniture,5)' in modules['bedrock/furniture.js'], 'Furniture maintenance cadence differs'
+    assert 'system.runInterval(tickFurniture,20)' in modules['bedrock/furniture.js'], 'Furniture maintenance cadence differs'
     recipe=json.loads((root/LAMP_RECIPE).read_text())['minecraft:recipe_shaped']
     assert recipe['pattern']==[' L ','LGL',' L ']
     assert recipe['key']=={'L':{'item':'kaleidoscope_tavern:yellow_pendant_lamp'},'G':{'item':'minecraft:blue_dye'}}
