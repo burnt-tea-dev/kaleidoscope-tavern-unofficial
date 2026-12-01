@@ -5,7 +5,7 @@ import {externalEffectSource,externalEffectDefinition,supportsStatusApplication}
 import {pulseTipsyVisual,forgetTipsyVisual,pruneTipsyVisuals,tipsyVisualDiagnostics,tipsyVisualState} from './tipsy-visual.js';
 import {blockOverflowPickup,startPickupDelay,TOMB_PICKUP_UNLOCK} from './pickup-overflow.js';
 import {performShriek} from './combat-effects.js';
-import {applyNativeStatusWithAura,indexStatusAura,restoreStatusAura,restoreLoadedStatusAura,resetStatusAuraOnSpawn,forgetStatusAura,noteSyntheticAuraInvisibility,installStatusAura,statusAuraDiagnostics} from './status-aura.js';
+import {indexStatusAura,forgetStatusAura,noteSyntheticAuraInvisibility,tickStatusAura,statusAuraDiagnostics} from './status-aura.js';
 /** C5 own timed effects; no player.json, fake native replacement buffs, XP fabrication or global UI writes. */
 import {EquipmentSlot,EffectTypes,system,world,ScriptEventSource,GameMode} from '@minecraft/server';
 import {createVisionFeedback} from '../core/vision-feedback.js';
@@ -152,7 +152,7 @@ function performInstantCustomEffect(p,effect){
   try{d.playSound('kt_java.effect.zenith',here,{volume:1,pitch:1});}catch(e){error(e);}
   p.teleport(at,{keepVelocity:true});
   try{d.playSound('kt_java.effect.zenith',at,{volume:1,pitch:1});}catch(e){error(e);}
-  applyNativeStatusWithAura(p,'hunger',600,{amplifier:0,showParticles:true});customEffectDiagnostics.teleports++;return true;
+  p.addEffect('hunger',600,{amplifier:0,showParticles:true});customEffectDiagnostics.teleports++;return true;
  }
  return false;
 }
@@ -184,7 +184,6 @@ export function tickExternalLivingEffects(){
 function restoreLivingEffectTrack(entity){
  if(entity?.typeId==='minecraft:player'||!livingEffectEntity(entity))return;
  try{
-  restoreStatusAura(entity);
   if(tracks.get(entity.id)?.player===entity)return;
   const raw=entity.getDynamicProperty(CUSTOM_STATUS_KEY);if(raw===undefined)return;
   const state=readStatus(raw);if(!state.entries.length)return;
@@ -382,7 +381,7 @@ function tickEndingPlayerEffects(){
   if(endingStatusActions(before,state).length)writeAdvancedState(p,before,state);
  }catch(e){error(e);}
 }
-function finishArdentHunger(p){try{applyNativeStatusWithAura(p,'hunger',600,{amplifier:0,showParticles:true});customEffectDiagnostics.ardentHungerEnds++;}catch(e){error(e);}}
+function finishArdentHunger(p){try{p.addEffect('hunger',600,{amplifier:0,showParticles:true});customEffectDiagnostics.ardentHungerEnds++;}catch(e){error(e);}}
 function pulseCountdown(p,before,state,id,interval,apply){
  const previous=activeStatus(before,id),current=activeStatus(state,id);
  if(!previous)return;
@@ -476,7 +475,6 @@ export function tickCustomEffects(){
  for(const[id,t]of deaths)if(system.currentTick-t>100)deaths.delete(id);
 }
 export function installCustomEffects(){
- installStatusAura();
  system.afterEvents.scriptEventReceive.subscribe(event=>{
   if(event.id!=='kaleidoscope_tavern:effect_apply'||event.sourceType!==ScriptEventSource.Server||event.message.length>1024)return;
   // Built-in effects have this owner and need no external definition.
@@ -498,16 +496,14 @@ export function installCustomEffects(){
  world.afterEvents.entityDie.subscribe(e=>{
   handleKill(e);
   if(tracks.has(e.deadEntity?.id)||e.deadEntity?.typeId==='minecraft:player')try{clearCustomEffects(e.deadEntity);}catch(x){error(x);}
-  // Native-only aura recipients do not belong to the custom-status index.
-  // Retire their load witness before any later effectAdd in this death tick.
   if(e.deadEntity?.id)forgetStatusAura(e.deadEntity.id);
  });
- world.afterEvents.entityLoad?.subscribe(e=>{restoreLoadedStatusAura(e.entity);restoreLivingEffectTrack(e.entity);});
+ world.afterEvents.entityLoad?.subscribe(e=>restoreLivingEffectTrack(e.entity));
  world.afterEvents.entityRemove?.subscribe(e=>{tracks.delete(e.removedEntityId);fastPlayers.delete(e.removedEntityId);heelsSteps.delete(e.removedEntityId);forgetStatusAura(e.removedEntityId);visionFeedback.forget(e.removedEntityId);});
  world.afterEvents.entityHurt?.subscribe(e=>handleTombRaider(e));
  world.beforeEvents.entityItemPickup?.subscribe(e=>blockTombPickup(e));
  world.afterEvents.itemCompleteUse?.subscribe(e=>{if(e.itemStack?.typeId==='minecraft:milk_bucket')try{clearCustomEffects(e.source);}catch(x){error(x);}});
- world.afterEvents.playerSpawn.subscribe(e=>{forgetTipsyVisual(e.player.id);resetStatusAuraOnSpawn(e.player,e.initialSpawn);tracks.delete(e.player.id);heelsSteps.delete(e.player.id);fastPlayers.delete(e.player.id);try{if(!e.initialSpawn)clearCustomEffects(e.player);else statusNow(e.player);}catch(x){error(x);}});
+ world.afterEvents.playerSpawn.subscribe(e=>{forgetTipsyVisual(e.player.id);forgetStatusAura(e.player.id);tracks.delete(e.player.id);heelsSteps.delete(e.player.id);fastPlayers.delete(e.player.id);try{if(!e.initialSpawn)clearCustomEffects(e.player);else statusNow(e.player);}catch(x){error(x);}});
  // The after event exposes only the ID; save while the player handle is valid.
  world.beforeEvents.playerLeave?.subscribe(({player})=>{
   const track=tracks.get(player.id);
@@ -519,7 +515,7 @@ export function installCustomEffects(){
  });
  // Initialize players already online when scripts start; spawn handles new joins.
  system.run(()=>{
-  for(const p of world.getAllPlayers())try{restoreStatusAura(p);statusNow(p);}catch(e){error(e);}
+  for(const p of world.getAllPlayers())try{statusNow(p);}catch(e){error(e);}
   for(const id of ['overworld','nether','the_end'])try{
    const dimension=world.getDimension(id);
    // A single startup pass also finds saved living fish, whose native family
@@ -529,6 +525,7 @@ export function installCustomEffects(){
  });
  let playerTick=0;
  system.runInterval(()=>{
+  tickStatusAura();
   tickExternalLivingEffects();
   if(++playerTick===5){playerTick=0;tickCustomEffects();}
   tickArdentHeat();tickEndingPlayerEffects();

@@ -24,7 +24,6 @@ import {waterSnapshot,waterAt,setWithWater,restoreWater} from './waterlogging.js
 import {NATIVE_EFFECTS} from '../core/drink-effects.js';
 import {javaRandomFloat} from '../core/java-random.js';
 import {applyCustomEffect} from './custom-effects.js';
-import {applyNativeStatusWithAura} from './status-aura.js';
 import {captureDrinkUse,settleDrinkUse} from './drink-completion.js';
 import {dispatchInstantHealth} from './instant-effects.js';
 import {faceOffset} from '../core/furniture.js';
@@ -386,7 +385,7 @@ export function completeCocktail(event,rng=Math.random){
      continue;
     }
     const native=NATIVE_EFFECTS[effect.effect];
-    if(native)applyNativeStatusWithAura(player,native,['minecraft:instant_health','minecraft:instant_damage'].includes(effect.effect)?1:effect.duration*20,{amplifier:effect.amplifier,showParticles:true});
+    if(native)player.addEffect(native,['minecraft:instant_health','minecraft:instant_damage'].includes(effect.effect)?1:effect.duration*20,{amplifier:effect.amplifier,showParticles:true});
     else if(!applyCustomEffect(player,effect))mixologyDiagnostics.unsupportedEffects[effect.effect]=true;
    }catch(error){
     // A Bedrock API rejection must not leave earlier granted effects on an

@@ -1,8 +1,4 @@
-/** Java main c4ec188 ModEffects and Mojang 1.20.1 MobEffects/PotionUtils.
- * Only declared visible effects participate. The caller must not guess the
- * visibility of a native/foreign effect from getEffects(), which omits it.
- */
-import {VANILLA_EFFECT_COLORS} from './effect-colors.js';
+/** Java source colors for the Tavern custom effects. */
 export const TAVERN_AURA_COLORS=Object.freeze({
  'kaleidoscope_tavern:slightly_tipsy':0xffd94a,
  'kaleidoscope_tavern:high_heels':0xe85baa,
@@ -14,16 +10,6 @@ export const TAVERN_AURA_COLORS=Object.freeze({
  'kaleidoscope_tavern:tomb_raider':0xdaa520,
  'kaleidoscope_tavern:xp_drain':0x7cfc00
 });
-/** Source colors for supported timed native drink effects; these are not the
- * older pre-1.20 potion palette. No guessed colors for external custom IDs.
- */
-export const NATIVE_AURA_COLORS=Object.freeze(Object.fromEntries([
- 'speed','slowness','haste','mining_fatigue','strength','jump_boost','nausea',
- 'regeneration','resistance','fire_resistance','water_breathing','invisibility',
- 'blindness','night_vision','hunger','weakness','poison','wither','health_boost',
- 'absorption','levitation','slow_falling','bad_omen','village_hero'
-].map(id=>[id,VANILLA_EFFECT_COLORS[id==='village_hero'?'hero_of_the_village':id]])));
-export const nativeAuraId=id=>typeof id==='string'?id.replace(/^minecraft:/,''):undefined;
 export function customAuraRows(entries){
  const active=new Map();
  for(const row of entries){
