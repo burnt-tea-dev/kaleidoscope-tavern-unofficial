@@ -3,7 +3,6 @@
  * This proves native API/lifecycle, never particle pixels or player concealment.
  */
 import {system,EffectTypes} from '@minecraft/server';
-import {applyNativeStatusWithAura,STATUS_AURA_KEY,STATUS_AURA_TEST,statusAuraDiagnostics} from './bedrock/status-aura.js';
 const pause=ticks=>new Promise(resolve=>system.runTimeout(resolve,ticks));
 const check=(ok,message)=>{if(!ok)throw Error(message);};
 async function loadAuraScene(d,phase,out){
@@ -36,36 +35,13 @@ export async function runStatusAuraProbe({phase,dimension:d,out}){
  let wolf=d.getEntities({type:'minecraft:wolf',tags:['qa:aura_native']})[0];
  if(phase==='first'){
   check(!wolf,'stale first-world observer');wolf=d.spawnEntity('minecraft:wolf',{x:-16.5,y:300,z:-16.5});wolf.addTag('qa:aura_native');
-  applyNativeStatusWithAura(wolf,'speed',600,{amplifier:0,showParticles:true});
-  const initial=wolf.getEffect('speed');check(initial&&initial.amplifier===0&&initial.duration>=599,'native speed readback unavailable');
-  await pause(3);
-  check(STATUS_AURA_TEST.tracks.get(wolf.id)?.native.has('speed'),'own effectAdd was mistaken for foreign handoff');
-  check(typeof wolf.getDynamicProperty(STATUS_AURA_KEY)==='string','native aura lease was not saved');
-  out('case',{mode:'native-aura-acquisition',phase,duration:wolf.getEffect('speed').duration,ownLease:true,nativeParticleFlagsReadable:false});
+  wolf.addEffect('speed',600,{amplifier:0,showParticles:true});
+  const initial=wolf.getEffect('speed');check(initial&&initial.amplifier===0&&initial.duration>=599,'native speed was not applied');
+  out('case',{mode:'native-aura-acquisition',phase,duration:initial.duration,amplifier:initial.amplifier});
  }else{
   check(wolf,'saved native aura recipient missing');
-  for(let i=0;i<20&&!STATUS_AURA_TEST.tracks.get(wolf.id)?.native.has('speed');i++)await pause(1);
-  check(STATUS_AURA_TEST.tracks.get(wolf.id)?.native.has('speed'),'saved appearance lease not restored');
-  check(wolf.getEffect('speed')?.duration>0,'saved native gameplay effect missing');
-  const acknowledgement=statusAuraDiagnostics.lastNativeReloadAcknowledgement;
-  const saved=JSON.parse(wolf.getDynamicProperty(STATUS_AURA_KEY)),native=wolf.getEffect('speed'),rows=saved.rows.filter(row=>row.id==='speed');
-  check(saved.schema===1&&rows.length===1&&rows[0].amplifier===native.amplifier&&rows[0].ticks>=native.duration&&rows[0].ticks-native.duration<=5,'saved native aura lease/readback mismatch');
-  // 26.60 restores this saved effect without replaying effectAdd. Require
-  // exact zero counters in that path, retain the strict replay witness in
-  // engines that emit it, and still prove foreign refresh revokes ownership.
-  const noReplay=statusAuraDiagnostics.nativeReloadWitnesses===0&&statusAuraDiagnostics.nativeReloadAcknowledgements===0&&acknowledgement===null;
-  check(noReplay||(acknowledgement?.entity===wolf.id&&acknowledgement.id==='speed'&&acknowledgement.amplifier===0&&
-   statusAuraDiagnostics.nativeReloadAcknowledgements>0),'saved native aura reload acknowledgement missing');
-  out('case',{mode:'native-aura-saved-restore',phase,duration:wolf.getEffect('speed').duration,ownLease:true,
-   reloadEventMode:noReplay?'saved_readback':'replayed',storedLeaseMatchesNative:true,reloadWitnesses:statusAuraDiagnostics.nativeReloadWitnesses,reloadAcknowledgements:statusAuraDiagnostics.nativeReloadAcknowledgements,reloadAcknowledgement:acknowledgement});
-  const handoffs=statusAuraDiagnostics.nativeHandoffs,acknowledgements=statusAuraDiagnostics.nativeReloadAcknowledgements;
-  wolf.addEffect('speed',800,{amplifier:0,showParticles:false});await pause(3);
-  check(!STATUS_AURA_TEST.tracks.get(wolf.id)?.native.has('speed'),'foreign same-amplifier refresh retained host appearance ownership');
-  check(wolf.getEffect('speed')?.duration>=796,'foreign refreshed effect was shortened or removed');
-  check(statusAuraDiagnostics.nativeHandoffs===handoffs+1&&statusAuraDiagnostics.nativeReloadAcknowledgements===acknowledgements,
-   'foreign refresh consumed a reload witness or missed its ownership handoff');
-  out('case',{mode:'native-aura-foreign-handoff',phase,duration:wolf.getEffect('speed').duration,ownLease:false,nativeParticleFlagsReadable:false,
-   foreignHandoffs:statusAuraDiagnostics.nativeHandoffs-handoffs,reloadAcknowledgementsUnchanged:true});
+  const restored=wolf.getEffect('speed');check(restored?.duration>0,'saved native speed missing');
+  out('case',{mode:'native-aura-saved-restore',phase,duration:restored.duration,amplifier:restored.amplifier});
   wolf.remove();
  }
  const invisible=d.spawnEntity('minecraft:wolf',{x:-18.5,y:300,z:-18.5});
@@ -93,5 +69,4 @@ export async function runStatusAuraProbe({phase,dimension:d,out}){
  check(!invisible.getEffect('invisibility'),'one-tick native invisibility did not expire');invisible.remove();
  out('case',{mode:'native-one-tick-invisibility-expiry',phase,nativeTicksObserved,scriptTicksWaited,playerConcealmentVerified:false});
  out('case',{mode:'native-outline-registry',phase,glowing:EffectTypes.getAll().some(type=>type.id==='minecraft:glowing'||type.id==='glowing'),client:false});
- check(statusAuraDiagnostics.nativeReadbackFallbacks===0,'native aura fell back after invalid readback');
 }

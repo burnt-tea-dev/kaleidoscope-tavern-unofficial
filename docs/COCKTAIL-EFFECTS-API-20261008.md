@@ -58,9 +58,9 @@ script-double 測試或 `disarm_drop_adapter` 標籤當作原生卸裝成功。
 
 ## 證據與重現
 
-[原生能力紀錄](../data/native-cocktail-effects-capabilities-20261008.json)
+[原生能力紀錄](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-cocktail-effects-capabilities-20261008.json)
 保存完整七項觀察、原始完整 log 與 runner 結果的摘要、確切腳本輸入、
-零玩家與退出條件。[裁剪 log](evidence/native-cocktail-effects-api-20261008.log)
+零玩家與退出條件。[裁剪 log](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/native-cocktail-effects-api-20261008.log)
 保留引擎身份、所有觀察行和正常停止行；原始完整檔保留於紀錄指向的
 `audit_work`，沒有將其改寫成發布候選的驗收。
 

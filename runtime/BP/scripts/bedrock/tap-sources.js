@@ -91,7 +91,6 @@ export function finishSourceTap(tap,{kind,sourceLocation,destinationLocation}){
  return true;
 }
 
-export const TAP_SOURCE_TEST={inspectTapSource,finishSourceTap,OUTPUT};
 
 export function recoverSimpleProduct(player,block){
  canInteract(player);requireBlockReach(player,block.dimension,block.location);const item=productIds.get(block.typeId);check(item,'NOT_TAP_PRODUCT');const c=inventory(player),plan=planInventory(c,player.selectedSlotIndex,0,pickupOutputs(player,[{id:item,count:1}]),makeStack),old=waterSnapshot(block),id=block.typeId;

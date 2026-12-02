@@ -135,7 +135,6 @@ export function installBottleEvents(){
   recover:({player,block,snapshot})=>block.typeId===EMPTY_BLOCK?takeEmptyBottle(player,block):block.typeId===WATER_BLOCK?takeWaterBottle(player,block):takeBottles(player,block,{all:true,expectedRevision:snapshot})
  });
 }
-export const BOTTLE_TEST={store,COUNT,FACING,EMPTY_ITEM,EMPTY_BLOCK,WATER_BLOCK,waterBottleStack};
 
 /** Creative pick is a read-only copy, not the take/transaction path. */
 export function pickBottleItem(block){

@@ -41,7 +41,7 @@ properties、鎖定等已辨識不支援的原料資料在投入前拒絕，不�
 了這條路線：缺重量元件會出現 `InvalidContainerError`；合法重量上限 64
 只容一瓶重量 64 的藥水。缺 `storage_weight_modifier` 的自訂容器還會在
 clone 後失去內容，補齊該元件也不能解決三瓶容量。此方案不進入發布 runtime。
-診斷見 [原生能力記錄](../data/native-shaker-storage-capabilities-20261008.json)，
+診斷見 [原生能力記錄](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-shaker-storage-capabilities-20261008.json)，
 容量規則見 [Mojang 官方元件文件](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_storage_weight_limit?view=minecraft-bedrock-stable)。
 
 ## 三、調酒呈現與可讀性

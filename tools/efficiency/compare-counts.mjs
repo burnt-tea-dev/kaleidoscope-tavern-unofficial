@@ -9,5 +9,5 @@ assert.deepEqual(before.boardEdit,{glyphs:300,spawned:300,removed:300});
 assert.deepEqual(after.boardEdit,{glyphs:300,spawned:1,removed:1});
 assert.equal(before.unrelatedAmbient.randomCallsPerTick,16008);assert.equal(after.unrelatedAmbient.randomCallsPerTick,0);
 assert.deepEqual(before.idleEffects,{ticks:20,reads:44,writes:4,playerLists:44});
-assert.deepEqual(after.idleEffects,{ticks:20,reads:4,writes:0,playerLists:4});
+assert.deepEqual(after.idleEffects,{ticks:20,reads:1,writes:0,playerLists:4});
 console.log('Pinned before/after API-count regression: PASS (not native performance)');

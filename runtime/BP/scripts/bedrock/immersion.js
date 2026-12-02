@@ -1,8 +1,9 @@
+import {registerEntityLoad} from './entity-load.js';
 import {playWorldSound,playPlayerSound} from './feedback-diagnostics.js';
 import {emitBurst,emitSingle} from './effect-feedback.js';
 import {getShakerSoundMultiplier} from '../core/presentation-settings.js';
 /** Mixology rendering and sound; recipe/inventory authority stays in mixology.js. */
-import {system,world} from '@minecraft/server';
+import {system} from '@minecraft/server';
 const NS='kaleidoscope_tavern',TYPE=NS+':shaker_visual',ANCHOR='kt:shaker_visual_anchor',PUT=NS+':put_visual',STATION=NS+':shaker_station';
 const puts=new Map();
 export const immersionDiagnostics={implementation:'java_visuals_v22',putAnimated:0,errors:[]};
@@ -58,4 +59,4 @@ export function cocktailEffect(block,count=1,spread=.1,recipient=block.dimension
   z:block.location.z+.5+(Math.random()-.5)*2*spread
  },{x:Math.random(),y:Math.random(),z:Math.random()});
 }
-export function installImmersionCleanup(){world.afterEvents.entityLoad.subscribe(({entity})=>{if(entity.typeId===TYPE)system.run(()=>optional(()=>entity.remove()));});}
+export function installImmersionCleanup(){registerEntityLoad(TYPE,entity=>system.run(()=>optional(()=>entity.remove())));}

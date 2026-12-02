@@ -91,13 +91,6 @@
           16
         ]
       },
-      "minecraft:tick": {
-        "interval_range": [
-          20,
-          20
-        ],
-        "looping": true
-      },
       "kaleidoscope_tavern:sofa": {},
       "minecraft:item_visual": {
         "geometry": {

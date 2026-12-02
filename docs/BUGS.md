@@ -171,7 +171,7 @@ T130 舊杯跨 ID 轉換保存當前 BP scope 可讀寫欄位，不等於另一 
 
 放置杯現在保存完整外層 ItemStack，但無法保存附加資料的原料仍在投入前
 拒絕。三瓶原生藥水的 nested item 容器方案因實際容量限制未採用，見
-[能力記錄](../data/native-shaker-storage-capabilities-20261008.json)。歷史
+[能力記錄](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-shaker-storage-capabilities-20261008.json)。歷史
 active/pouring 改 ID 遷移也不能宣稱外層 metadata 無損。這些限制與下面
 T128 手持轉換已修的範圍需分開。
 

@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeStorageView} from './native-item-storage.js';
 import {rackLaunch} from '../core/projectile-parity.js';
 import {externalVisual,isExternalVisual} from '../core/extension-content.js';
@@ -9,7 +10,7 @@ import {check} from '../core/util.js';
 import {isPlainIngredient} from '../core/inventory.js';
 import {makeStack,hand,canWrite,canInteract,placementTake,blockAt,requireBlockReach,commitStoredStateTransaction,tell,air} from './transactions.js';
 import {installStatefulStorageRoutes,tickStorageVisuals,routeStatefulStorageRedstone,popRandomStoredBottle} from './stateful-storage-router.js';
-import {storageHelpersByAnchor,syncStorageVisualPose} from './storage-visual-maintenance.js';
+import {storageHelpersByAnchor,syncStorageVisualPose,registerStorageVisualMaintenance} from './storage-visual-maintenance.js';
 const HELPER=NS+':tilted_rack_bottle_visual',ANCHOR=NS+':tilted_rack_anchor',store=nativeStorageView(new TiltedRackStore(world)),visuals=new Map();let cursor=0;
 export const tiltedRackDiagnostics={placed:0,inserted:0,taken:0,recovered:0,spawned:0,orphans:0,duplicates:0,errors:[],redstone:'DRINKS_AND_MOLOTOV',redstonePops:0,redstoneNoops:0,redstoneErrors:0};
 function error(e){tiltedRackDiagnostics.errors.push(String(e));if(tiltedRackDiagnostics.errors.length>16)tiltedRackDiagnostics.errors.shift();}
@@ -59,7 +60,7 @@ export function installTiltedRackEvents(){
   },
   recover:({player,block,revision})=>recoverTiltedRack(player,block,{expectedRevision:revision})
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(e.entity.isValid&&isExternalVisual(e.entity.typeId,HELPER)){visuals.set(e.entity.id,e.entity);system.run(()=>maintainTiltedRackVisual(e.entity));}});
- system.runInterval(tickTiltedRackVisuals,20);
+ registerEntityLoad(HELPER,entity=>{if(entity.isValid){visuals.set(entity.id,entity);system.run(()=>maintainTiltedRackVisual(entity));}},{externalVisuals:true});
+ registerStorageVisualMaintenance(tickTiltedRackVisuals);
 }
 export const TILTED_RACK_TEST={store,visuals,HELPER,ANCHOR};

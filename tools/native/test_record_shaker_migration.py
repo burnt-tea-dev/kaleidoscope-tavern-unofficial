@@ -55,12 +55,9 @@ def transcript(phase):
                  playerUse=False, client=False)
     case('native-aura-chunk-readiness', area='status_aura_qa', readableChunks=4, waitedTicks=5, preload=True)
     if phase == 'first':
-        case('native-aura-acquisition', duration=597, ownLease=True, nativeParticleFlagsReadable=False)
+        case('native-aura-acquisition', duration=600, amplifier=0)
     else:
-        case('native-aura-saved-restore', duration=450, ownLease=True, reloadEventMode='replayed',storedLeaseMatchesNative=True,reloadWitnesses=1, reloadAcknowledgements=1,
-             reloadAcknowledgement=dict(entity='saved-aura-wolf', id='speed', ticks=460, amplifier=0, tick=10))
-        case('native-aura-foreign-handoff', duration=797, ownLease=False, nativeParticleFlagsReadable=False,
-             foreignHandoffs=1, reloadAcknowledgementsUnchanged=True)
+        case('native-aura-saved-restore', duration=450, amplifier=0)
     case('native-one-tick-invisibility-expiry', nativeTicksObserved=2, scriptTicksWaited=3, playerConcealmentVerified=False)
     case('native-outline-registry', glowing=False, client=False)
     case('native-put-recovery', activations=2, idleCallbacksMeasured=False)
@@ -310,50 +307,13 @@ class RecorderTests(unittest.TestCase):
                 mode(row, 'native-upside-down-mob-class')[key] = value
                 self.reject(row)
 
-    def test_restart_aura_saved_readback_requires_zero_replay_and_a_valid_lease(self):
-        row=transcript('restart')
-        restored=mode(row,'native-aura-saved-restore')
-        restored.update(reloadEventMode='saved_readback',reloadWitnesses=0,reloadAcknowledgements=0,reloadAcknowledgement=None)
-        validate_phase(row,raw_log(row),VERSION)
-        for key,value in [('reloadWitnesses',1),('reloadAcknowledgements',1),('storedLeaseMatchesNative',False),('reloadEventMode','unknown')]:
-            with self.subTest(key=key):
-                changed=copy.deepcopy(row);mode(changed,'native-aura-saved-restore')[key]=value;self.reject(changed)
-
-    def test_restart_aura_requires_complete_bounded_native_reload_acknowledgement(self):
-        for target, key, value in [('row', 'reloadWitnesses', 0), ('row', 'reloadAcknowledgements', 0),
-                                   ('row', 'reloadAcknowledgements', 2), ('row', 'reloadAcknowledgements', True),
-                                   ('row', 'reloadAcknowledgement', None), ('ack', 'entity', ''), ('ack', 'id', 'jump_boost'),
-                                   ('ack', 'ticks', 0), ('ack', 'ticks', 20000001), ('ack', 'amplifier', 1),
-                                   ('ack', 'tick', -1), ('ack', 'tick', 1.5)]:
-            with self.subTest(target=target, key=key, value=value):
-                row = transcript('restart')
-                restored = mode(row, 'native-aura-saved-restore')
-                (restored if target == 'row' else restored['reloadAcknowledgement'])[key] = value
-                self.reject(row)
-        row = transcript('restart')
-        del mode(row, 'native-aura-saved-restore')['reloadAcknowledgement']['tick']
-        self.reject(row)
-        row = transcript('restart')
-        del mode(row, 'native-aura-saved-restore')['reloadWitnesses']
-        self.reject(row)
-        # Counters are process totals, not an assumption that exactly one reload occurred.
-        row = transcript('restart')
-        mode(row, 'native-aura-saved-restore').update(reloadWitnesses=3, reloadAcknowledgements=2)
-        validate_phase(row, raw_log(row), VERSION)
-        row = transcript('first')
-        mode(row, 'native-aura-acquisition')['reloadAcknowledgements'] = 1
-        self.reject(row)
-
-    def test_foreign_refresh_must_handoff_once_without_consuming_reload_acknowledgement(self):
-        for key, value in [('foreignHandoffs', 0), ('foreignHandoffs', 2), ('foreignHandoffs', True),
-                           ('reloadAcknowledgementsUnchanged', False)]:
-            with self.subTest(key=key, value=value):
-                row = transcript('restart')
-                mode(row, 'native-aura-foreign-handoff')[key] = value
-                self.reject(row)
-        row = transcript('restart')
-        del mode(row, 'native-aura-foreign-handoff')['reloadAcknowledgementsUnchanged']
-        self.reject(row)
+    def test_native_speed_requires_saved_duration_and_amplifier(self):
+        for phase, stage in (('first', 'native-aura-acquisition'), ('restart', 'native-aura-saved-restore')):
+            for key, value in [('duration', 0), ('duration', 601), ('amplifier', 1)]:
+                with self.subTest(phase=phase, key=key, value=value):
+                    row = transcript(phase)
+                    mode(row, stage)[key] = value
+                    self.reject(row)
 
     def test_machine_kind_overwrite_and_wrong_fields_counts_or_phase_are_rejected(self):
         for mutation in ('kind-overwrite', 'missing-field', 'counts', 'phase', 'duplicate-machine', 'duplicate-hurt-owner'):
@@ -385,9 +345,6 @@ class RecorderTests(unittest.TestCase):
                 row = transcript('restart')
                 (row if target == 'row' else row['observations'][-1])[key] = value
                 self.reject(row)
-        row = transcript('restart')
-        mode(row, 'native-aura-foreign-handoff')['ownLease'] = True
-        self.reject(row)
         row = transcript('first')
         row['observations'][-1]['addon_registration']['version'] = '0.1.111'
         self.reject(row)

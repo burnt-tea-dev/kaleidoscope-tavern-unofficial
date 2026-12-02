@@ -60,11 +60,16 @@ import {installQualityTooltipEvents,qualityTooltipDiagnostics} from './bedrock/q
 
 let registry,cookeryGuidePublisher;let cookeryReady=false,cookeryCapabilities=[];
 let cookeryInitialization='pending',cookeryInitializationError;
+let standaloneGuidePayload;
+function getStandaloneGuidePayload(){
+ if(!registry)return null;
+ return standaloneGuidePayload??=buildCookeryGuidePayload(registry);
+}
 installNativeStoragePinning(()=>registry);
 const LEGACY_GUIDES=new Set(['kaleidoscope_tavern:guidebook','kaleidoscope_tavern:recipe_book']);
 installCookeryGuideEntry({system,world,
  available:player=>!!registry&&!hasStandaloneGuideSession(player.id),
- show:(player,options)=>showStandaloneGuide(player,()=>registry?buildCookeryGuidePayload(registry):null,options),
+ show:(player,options)=>showStandaloneGuide(player,getStandaloneGuidePayload,options),
  warn:error=>console.warn('[Tavern guide entrance] '+error),
 });
 
@@ -179,7 +184,7 @@ export function migrateLegacyGuide(player,{slot=player?.selectedSlotIndex,expect
  const held=container.getItem(slot),id=expectedId??held?.typeId;
  if(!LEGACY_GUIDES.has(id)||held?.typeId!==id)return false;
  if(player.isSneaking)void showEffectDetails(player);
- else void showStandaloneGuide(player,()=>registry?buildCookeryGuidePayload(registry):null);
+ else void showStandaloneGuide(player,getStandaloneGuidePayload);
  return true;
 }
 
@@ -248,7 +253,11 @@ function* initializeCookery(){
    return stack.getComponent('minecraft:food')?.nutrition??0;
   }});
   cookeryGuidePublisher=installCookeryGuidePublisher(system,()=>prepareCookeryGuidePayload(registry));
-  startupRegistry.subscribe(()=>cookeryGuidePublisher.refresh());cookeryGuidePublisher.refresh();
+  startupRegistry.subscribe(()=>{
+   standaloneGuidePayload=undefined;
+   cookeryGuidePublisher.refresh();
+  });
+  cookeryGuidePublisher.refresh();
   system.sendScriptEvent('kaleidoscope_cookery:api_ping','{}');
   cookeryInitialization='ready';
   console.warn(`[Tavern C6] Standalone Tavern guide and optional Cookery chapter initialized. Public beta ${BUILD_VERSION}.`);

@@ -7,14 +7,10 @@ from functools import lru_cache
 from pathlib import Path
 from baseline_reference import previous_bytes,additions as baseline_additions
 from creative.historical import LegacyMenuProjection
-from efficiency.reference import apply_efficiency_reference
 ROOT=Path(__file__).resolve().parents[1]
 @lru_cache(maxsize=1)
 def reference():
-    # Use the same validated supersession chain as check_launch.py. Preserve the
-    # original before/beforeProjected hashes; do not bypass historical guards.
-    original=json.loads((ROOT/'data/launch-repair-reference.json').read_text())
-    return apply_efficiency_reference(original,ROOT)
+    return json.loads((ROOT/'data/launch-repair-reference.json').read_text())
 @lru_cache(maxsize=1)
 def changes():
     from creative.catalog import runtime_sources
@@ -44,18 +40,25 @@ def reviewed_additions():
     assert not (set(rows)&set(removed)), 'A file cannot be both a current addition and a removal'
     return {**rows,**{name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in baseline_additions(ROOT) if name not in removed}}
 
-@lru_cache(maxsize=1)
-def reviewed_removals():
-    rows=reference().get('removedRuntimeFiles',{})
+def validate_removals(root,launch):
+    rows=launch.get('removedRuntimeFiles',{})
+    historical_additions=launch.get('historicalNewRuntimeFiles',{})
     for name,row in rows.items():
-        assert not (ROOT/name).exists(),('Reviewed removed file returned',name)
+        assert not (root/name).exists(),('Reviewed removed file returned',name)
         assert row['reason']
         if row['before'] is None and row['beforeProjected'] is None:
-            assert name in baseline_additions(ROOT),('Removed addition lacks historical review',name)
+            historical_addition=historical_additions.get(name)
+            assert name in baseline_additions(root) or (
+                historical_addition is not None and historical_addition==row.get('retiredSourceSha256')
+            ),('Removed addition lacks historical review',name)
         else:
             assert isinstance(row['before'],str) and isinstance(row['beforeProjected'],str)
             assert len(row['before'])==64 and len(row['beforeProjected'])==64
     return rows
+
+@lru_cache(maxsize=1)
+def reviewed_removals():
+    return validate_removals(ROOT,reference())
 
 @lru_cache(maxsize=1)
 def current_contract_sources():

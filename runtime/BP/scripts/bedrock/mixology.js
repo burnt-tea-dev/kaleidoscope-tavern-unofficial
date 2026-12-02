@@ -1,3 +1,4 @@
+import {registerDiagnosticScriptEvent} from './diagnostic-events.js';
 import {registerJavaAmbient} from './java-ambient.js';
 import {playWorldSound} from './feedback-diagnostics.js';
 import {inventoryPickupFeedback} from './pickup-feedback.js';
@@ -24,7 +25,6 @@ import {waterSnapshot,waterAt,setWithWater,restoreWater} from './waterlogging.js
 import {NATIVE_EFFECTS} from '../core/drink-effects.js';
 import {javaRandomFloat} from '../core/java-random.js';
 import {applyCustomEffect} from './custom-effects.js';
-import {applyNativeStatusWithAura} from './status-aura.js';
 import {captureDrinkUse,settleDrinkUse} from './drink-completion.js';
 import {dispatchInstantHealth} from './instant-effects.js';
 import {faceOffset} from '../core/furniture.js';
@@ -386,7 +386,7 @@ export function completeCocktail(event,rng=Math.random){
      continue;
     }
     const native=NATIVE_EFFECTS[effect.effect];
-    if(native)applyNativeStatusWithAura(player,native,['minecraft:instant_health','minecraft:instant_damage'].includes(effect.effect)?1:effect.duration*20,{amplifier:effect.amplifier,showParticles:true});
+    if(native)player.addEffect(native,['minecraft:instant_health','minecraft:instant_damage'].includes(effect.effect)?1:effect.duration*20,{amplifier:effect.amplifier,showParticles:true});
     else if(!applyCustomEffect(player,effect))mixologyDiagnostics.unsupportedEffects[effect.effect]=true;
    }catch(error){
     // A Bedrock API rejection must not leave earlier granted effects on an
@@ -417,6 +417,7 @@ export function migrateShakerInventory(player){
  });
 }
 function tick(){
+ const sampleView=system.currentTick%2===0;
  for(const player of world.getAllPlayers())safely(undefined,()=>{
   let hudUpdated=false;
   try{
@@ -432,19 +433,18 @@ function tick(){
    if(elapsed>110){finishUse(player,elapsed,true);return;}
    showShakerProgress(player,elapsed);hudUpdated=true;shakeAudio(player,elapsed);return;
   }
-  // A single view query each tick avoids the former four-tick clear/one-tick
-  // show cycle. Dedicated HUD state persists across other add-ons' title data.
+  const previewEligible=!held||held.typeId===SHAKER||candidate(held.typeId);
+  const showBarrel=barrelHudEnabled(player);
+  if(!previewEligible&&!showBarrel)return;
+  if(!sampleView){hudUpdated=true;return;}
   const hit=player.getBlockFromViewDirection({maxDistance:6});
-  if(hit?.block?.typeId===STATION){
+  if(previewEligible&&hit?.block?.typeId===STATION){
    const key=shakerKey(hit.block.dimension.id,hit.block.location),source=key+'/'+player.selectedSlotIndex+'/'+(held?.typeId??'');
    const packet=shakerPreviews.packet(player.id,source,shakerStore.raw(key),held?.typeId===SHAKER?held.getDynamicProperty(PORTABLE_DATA):undefined);
    showShakerSlotsPacket(player,packet);hudUpdated=true;
-  }else{
-   shakerPreviews.forget(player.id);
-   if(barrelHudEnabled(player)){
-    const barrel=lookedAtBarrelStatus(player,hit?.block);
-    if(barrel){showBarrelHud(player,barrel);hudUpdated=true;}
-   }
+  }else if(showBarrel){
+   const barrel=lookedAtBarrelStatus(player,hit?.block);
+   if(barrel){shakerPreviews.forget(player.id);showBarrelHud(player,barrel);hudUpdated=true;}
   }
   }finally{
    // Unloaded targets, stale held items and cancelled uses must clear the HUD
@@ -619,10 +619,10 @@ export function installMixologyEvents(){
   if(event.block?.typeId!==STATION)return;
   traceShakerEvent({stage:event._javaNativeAfter?'nativeBlock':'beforeBlock',player:event.player.id,item:context.itemId,sneaking:event.player.isSneaking===true,cancelled:context.cancelled,reason:event._shakerUseReason??context.rejection,first:event._javaRawFirstEvent??null});
  });
- system.afterEvents.scriptEventReceive.subscribe(event=>{
-  if(event.id!==NS+':shaker_diagnostics'||event.sourceType!==ScriptEventSource.Server||event.message!=='snapshot')return;
+ registerDiagnosticScriptEvent(NS+':shaker_diagnostics',event=>{
+  if(event.sourceType!==ScriptEventSource.Server||event.message!=='snapshot')return;
   console.warn('[Tavern shaker diagnostics] '+JSON.stringify(snapshotShakerDiagnostics()));
- },{namespaces:[NS]});
+ });
  registerJavaBlockUseFallback(candidate);
  registerJavaBlockUseWitness({matches:(block,itemId)=>block?.typeId===STATION&&candidate(itemId),
   capture:itemSnapshot,compare:(left,right,{exactAmount=false}={})=>compareItemSnapshot(left,right,{ignoreAmount:!exactAmount})});

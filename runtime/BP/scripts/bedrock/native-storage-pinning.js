@@ -1,4 +1,5 @@
 /** Controlled after-event recovery. No item/DP writes, recreation or neighbour search. */
+import {registerEntityLoad} from './entity-load.js';
 import {world,system} from '@minecraft/server';
 import {nativeItems} from './native-item-storage.js';
 import {machineItems} from './machine-item-storage.js';
@@ -46,7 +47,7 @@ export function installNativeStoragePinning(getRegistry,{targetWorld=world,targe
  };
  storage.requestReanchor=enqueue;
  if(storage===nativeItems)machineItems.requestReanchor=enqueue;
- targetWorld.afterEvents.entityLoad.subscribe(({entity})=>{remember(entity);if(entity?.typeId===NATIVE_ITEM_ENTITY)targetSystem.run(()=>recover(entity));});
+ registerEntityLoad(NATIVE_ITEM_ENTITY,entity=>{remember(entity);targetSystem.run(()=>recover(entity));},{targetWorld});
  targetWorld.afterEvents.entitySpawn.subscribe(({entity})=>remember(entity));
  targetWorld.afterEvents.entityRemove?.subscribe(e=>carriers.delete(e.removedEntityId));
  targetWorld.afterEvents.worldLoad.subscribe(()=>targetSystem.run(()=>{

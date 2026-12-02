@@ -56,13 +56,6 @@
           6
         ]
       },
-      "minecraft:tick": {
-        "interval_range": [
-          20,
-          20
-        ],
-        "looping": true
-      },
       "kaleidoscope_tavern:pendant_lamp": {},
       "minecraft:item_visual": {
         "geometry": {

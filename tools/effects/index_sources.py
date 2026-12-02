@@ -2,7 +2,6 @@
 """Index explicit FX call sites and renderer/particle classes; not an acceptance test."""
 import argparse,hashlib,json,re
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[2]
 PAT=re.compile(r'\.(?:sendParticles|addParticle|playSound|playLocalSound)\s*\(|\banimateTick\s*\(')
 
 def build(java):
@@ -17,6 +16,12 @@ def build(java):
  for p in sorted((java/'src/generated/resources/assets/kaleidoscope_tavern/particles').glob('*.json')):
   particle_definitions.append({'path':p.relative_to(java).as_posix(),'definition':json.loads(p.read_text()),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})
  out={'java_commit':'c4ec1880bd44cf3139d3ba744ab30bb379cf1416','port_main_commit':'f793a98a0180e1948f98e69a8ca879a028884e38','port_dependency_commit':'1d0be5cf24ce3fb2da1e5b1797df017bb9cbd3cb','scope':'Explicit particle/sound call sites plus client renderer/particle classes. Counts are not distinct effects and do not certify native rendering. Vanilla inherited sounds/materials and addon-only sources require separate review.','call_sites':calls,'client_classes':classes,'custom_particle_definitions':particle_definitions}
- path=ROOT/'docs/effects-source-index-20260928.json';path.write_text(json.dumps(out,ensure_ascii=False,indent=2)+'\n');print(json.dumps({k:len(out[k]) for k in ('call_sites','client_classes','custom_particle_definitions')}))
+ return out
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('java',type=Path);build(p.parse_args().java)
+ p=argparse.ArgumentParser();p.add_argument('java',type=Path);p.add_argument('--output',type=Path)
+ args=p.parse_args()
+ result=json.dumps(build(args.java),ensure_ascii=False,indent=2)
+ if args.output:
+  args.output.write_text(result+'\n',encoding='utf-8')
+ else:
+  print(result)

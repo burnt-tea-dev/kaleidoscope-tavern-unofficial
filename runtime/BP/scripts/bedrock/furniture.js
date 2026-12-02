@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeItems,glasswareStorageKey} from './native-item-storage.js';
 import {storageFeedback} from './pickup-feedback.js';
 import {tickStorageVisuals} from './storage-visual-maintenance.js';
@@ -10,7 +11,7 @@ import {nativeEmptyHandBlockUse,nativeBlockUse,registerJavaBlockUseHandler,settl
 import {setWithWater,waterAt} from './waterlogging.js';
 /** C6 static furniture authority + recoverable native seat helpers. No Cookery/player.json changes. */
 import {world,system,BlockPermutation} from '@minecraft/server';
-import {NS,COLORS,LIGHT_COLORS,FACING,CONNECTION,AXIS,POSITION,HALF,ATTACH_FACE,SEAT_ANCHOR,SOFA_CONNECTION,SOFA_SEAT_ID,TABLE_AXIS,TABLE_POSITION,TABLE_CARDINAL,tableAxisFromCardinal,tableCardinalForAxis,DOUBLE_HALF,GLASSWARE_SLOTS,furnitureItem,scriptedFurnitureItem,furnitureBlock,itemId,blockId,seatEntityId,seatFurniture,dyeColor,anchorKey,anchorPosition,facingFromCardinal,facingForYaw,facingForFace,facingYaw,facingVector,relativeSeatYaw,faceOffset,verticalDoublePartner,paintingPlacementState,connectedFurnitureConnection,tablePlacementState,tableRepairState,glasswareHolderSlot} from '../core/furniture.js';
+import {NS,COLORS,LIGHT_COLORS,FACING,CONNECTION,AXIS,POSITION,HALF,ATTACH_FACE,SEAT_ANCHOR,SOFA_CONNECTION,SOFA_SEAT_ID,TABLE_AXIS,TABLE_POSITION,TABLE_CARDINAL,tableAxisFromCardinal,tableCardinalForAxis,DOUBLE_HALF,GLASSWARE_SLOTS,furnitureItem,scriptedFurnitureItem,furnitureBlock,itemId,blockId,seatId,seatEntityId,seatFurniture,dyeColor,anchorKey,anchorPosition,facingFromCardinal,facingForYaw,facingForFace,facingYaw,facingVector,relativeSeatYaw,faceOffset,verticalDoublePartner,paintingPlacementState,connectedFurnitureConnection,tablePlacementState,tableRepairState,glasswareHolderSlot} from '../core/furniture.js';
 import {Locks} from '../core/storage.js';
 import {check} from '../core/util.js';
 import {isPlainIngredient} from '../core/inventory.js';
@@ -185,7 +186,50 @@ export function maintainSeat(e){
  }catch(x){error(x);helpers.delete(e.id);}
 }
 export function tickFurniture(){cursor=tickStorageVisuals(helpers,cursor,maintainSeat,128);}
-export function registerFurnitureComponents({blockComponentRegistry:r}){r.registerCustomComponent(NS+':stool',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'stool');ensureSeat(e.block);}),onPlayerInteract:nativeBlockUse,onTick:e=>optional(()=>ensureSeat(e.block))});r.registerCustomComponent(NS+':sofa',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'sofa');syncSofaNeighborhood(e.block.dimension,e.block.location);}),onPlayerInteract:nativeBlockUse,onTick:e=>optional(()=>syncSofa(e.block))});r.registerCustomComponent(NS+':table',{onPlace:e=>optional(()=>syncTableNeighborhood(e.block.dimension,e.block.location)),onTick:e=>optional(()=>syncTable(e.block))});r.registerCustomComponent(NS+':glassware_holder',{onPlayerInteract:nativeEmptyHandBlockUse,onPlace:e=>optional(()=>syncNativeFurnitureFacing(e.block,'glassware_holder'))});r.registerCustomComponent(NS+':bar_counter',{onPlace:e=>optional(()=>{syncNativeFurnitureFacing(e.block,'bar_counter');syncBarCounterNeighborhood(e.block.dimension,e.block.location);}),onTick:e=>optional(()=>syncBarCounter(e.block))});r.registerCustomComponent(NS+':pendant_lamp',{onTick:e=>optional(()=>repairVerticalDouble(e.block))});r.registerCustomComponent(NS+':string_light',{});}
+export function registerFurnitureComponents({blockComponentRegistry:r}){
+ const afterBreak=sync=>({block})=>{
+  const dimension=block.dimension,position={...block.location};
+  system.run(()=>optional(()=>sync(dimension,position)));
+ };
+ r.registerCustomComponent(NS+':stool',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'stool');ensureSeat(block);}),
+  onTick:({block})=>optional(()=>ensureSeat(block)),
+  onPlayerInteract:nativeBlockUse
+ });
+ r.registerCustomComponent(NS+':sofa',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'sofa');syncSofaNeighborhood(block.dimension,block.location);}),
+  onBreak:afterBreak(syncSofaNeighborhood),onPlayerInteract:nativeBlockUse
+ });
+ r.registerCustomComponent(NS+':table',{
+  onPlace:({block})=>optional(()=>syncTableNeighborhood(block.dimension,block.location)),
+  onBreak:afterBreak(syncTableNeighborhood),
+  onPlayerInteract:({block})=>optional(()=>{
+   if(block.permutation.getState(AXIS)===TABLE_AXIS.Z)syncTable(block);
+  })
+ });
+ r.registerCustomComponent(NS+':glassware_holder',{
+  onPlayerInteract:nativeEmptyHandBlockUse,
+  onPlace:({block})=>optional(()=>syncNativeFurnitureFacing(block,'glassware_holder'))
+ });
+ r.registerCustomComponent(NS+':bar_counter',{
+  onPlace:({block})=>optional(()=>{syncNativeFurnitureFacing(block,'bar_counter');syncBarCounterNeighborhood(block.dimension,block.location);}),
+  onBreak:afterBreak(syncBarCounterNeighborhood)
+ });
+ r.registerCustomComponent(NS+':pendant_lamp',{
+  onBreak:afterBreak((dimension,position)=>{
+   for(const offset of [-1,1])repairVerticalDouble(blockAt(dimension,{...position,y:position.y+offset}));
+  }),
+  onPlace:({block})=>{
+   const dimension=block.dimension,position={...block.location},type=block.typeId;
+   // Script placement writes both halves before the pair is checked.
+   system.run(()=>optional(()=>{
+    const placed=blockAt(dimension,position);
+    if(placed?.typeId===type)repairVerticalDouble(placed);
+   }));
+  }
+ });
+ r.registerCustomComponent(NS+':string_light',{});
+}
 export function installFurnitureEvents(){
  registerJavaBlockUseHandler(e=>{
   if(e.cancel)return;const existing=furnitureBlock(e.block.typeId);if(!existing)return;
@@ -229,7 +273,7 @@ export function installFurnitureEvents(){
   verify:({player,block,snapshot,dimension,location})=>{isNear(player,dimension,location);sameHand(player,snapshot.hand);check(block.permutation.getState(FACING)===snapshot.facing,'BLOCK_CHANGED');},
   recover:({player,block})=>recoverFurniture(player,block)
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(seatFurniture(e.entity.typeId)){helpers.set(e.entity.id,e.entity);system.run(()=>maintainSeat(e.entity));}});
- system.runInterval(tickFurniture,5);
+ registerEntityLoad([SOFA_SEAT_ID,...COLORS.map(seatId)],entity=>{helpers.set(entity.id,entity);system.run(()=>maintainSeat(entity));});
+ system.runInterval(tickFurniture,20);
 }
 export const FURNITURE_TEST={helpers,locks};

@@ -1,6 +1,6 @@
 # Evidence-led tooling cleanup, 2026-10-19
 
-This review starts from canonical `6f30ad23cbf54433cd2cc0ad2425af8bbc03799b`. The [exact deletion manifest](CODE-CLEANUP-20261019.json) was written before removing any file; it records the original Git blob, SHA256, size, reason and retained coverage. Historical reports and artifacts retain their original scope.
+This review starts from canonical `6f30ad23cbf54433cd2cc0ad2425af8bbc03799b`. The [exact deletion manifest](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/audit/CODE-CLEANUP-20261019.json) was written before removing any file; it records the original Git blob, SHA256, size, reason and retained coverage. Historical reports and artifacts retain their original scope.
 
 ## Retired one-shot code
 
@@ -22,4 +22,4 @@ Targeted local results and actual PR checks are recorded separately by the host 
 
 ## Current HUD coverage follow-up
 
-The [assertion map and preimage hashes](HUD-COVERAGE-20261019.json) show that two production-labelled test files still imported the retired title/queue helper while the real sender uses the graphical Actionbar factory. Route valid packets and malformed/oversized rejection through `bedrock/shaker-hud-transport.js` directly. Replace retired server-timeout cases with actual disconnect/owned-stop isolation, retaining the existing UI lifetime, generator reconstruction and heartbeat assertions unchanged. The old exported helper and all runtime/release bytes remain unchanged; its retirement is a separate payload boundary.
+The [assertion map and preimage hashes](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/audit/HUD-COVERAGE-20261019.json) show that two production-labelled test files still imported the retired title/queue helper while the real sender uses the graphical Actionbar factory. Route valid packets and malformed/oversized rejection through `bedrock/shaker-hud-transport.js` directly. Replace retired server-timeout cases with actual disconnect/owned-stop isolation, retaining the existing UI lifetime, generator reconstruction and heartbeat assertions unchanged. The old exported helper and all runtime/release bytes remain unchanged; its retirement is a separate payload boundary.

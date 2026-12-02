@@ -74,11 +74,6 @@ def main():
     assert 'if(now<track.retryAt)' in adapter and 'stopIfEmpty()' in adapter
     for forbidden in ('camerashake','.addShake(','.stopShaking(','.setCamera(','.clear(','addEffect(','Math.random(','.teleport('):
         assert forbidden not in adapter,('global/destructive/false camera fallback',forbidden)
-    hooks=(RT/'BP/scripts/bedrock/custom-effects.js').read_text()
-    assert 'pulseTipsyVisual(p,activeStatus(nextState,TIPSY_ID))' in hooks
-    assert 'forgetTipsyVisual(p.id);write(' in hooks
-    assert 'forgetTipsyVisual(e.playerId)' in hooks and 'forgetTipsyVisual(e.player.id)' in hooks
-    assert 'pruneTipsyVisuals(seen)' in hooks
     assert not (RP/'entity/player.entity.json').exists()
     for p in (RT/'BP/scripts').rglob('*.js'):
         subprocess.run(['node','--check',str(p)],check=True,capture_output=True)

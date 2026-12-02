@@ -8,7 +8,7 @@ Adopt the official Bedrock Tavern1.0.7 unique-reference rule. Preserve the curre
 
 ## 板面文字有界視覺證據（2026-11-09，N06）
 
-[完整證據與可攜驗證](evidence/blockbench-board-text-20261109/README.md)保留6場景、7個文字案例、12張接受原始JPEG與16張診斷。只支持Unifont白色字卡的對齊／換行／fallback／outline結構與姿勢；空白第7例僅靜態證明。實際畫面是0.6.215，保留舊窄邊；0.6.217的7個host UV修補另見T217，文字與廣面輸入界線明列，不冒稱全體bytes相同。未完成Java Font、原生tint/glow/culling/distance或controller/entity lifecycle驗收。
+[完整證據與可攜驗證](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/blockbench-board-text-20261109/README.md)保留6場景、7個文字案例、12張接受原始JPEG與16張診斷。只支持Unifont白色字卡的對齊／換行／fallback／outline結構與姿勢；空白第7例僅靜態證明。實際畫面是0.6.215，保留舊窄邊；0.6.217的7個host UV修補另見T217，文字與廣面輸入界線明列，不冒稱全體bytes相同。未完成Java Font、原生tint/glow/culling/distance或controller/entity lifecycle驗收。
 
 Java C主相機距離與E相機entity距離不同；native D沒有scoping override與獨立E。官方per-viewer property override可用，但此helper/API情境未找到可靠first-person加active-scoping觀測；2.7.0 archive取得失敗，2.11.0文件不替代目標版本證據。+6手持rack lift不變，Allium FOV clipping仍未解決。
 
@@ -122,7 +122,7 @@ Forge `c4ec1880`、NeoForge `a1afba34` 的 `IncenseBlockEntity.serverTick`先選
 
 沿原窄執行器使用`--phases first --timeout-seconds 420`，預設仍180秒。這次香薰可不傳`--liquor`、只載入凍結T202 BP/RP，避免混入仍精確依賴T201的W191；實驗設定仍由來源config及原QA metadata保留。正常stop／來源逐檔核對不變。本次只改QA／執行器／證據，不回寫T202身份或重跑其來源回歸。
 
-**2026-11-06實測，BDS1.26.60.6／server2.7.0／T202單獨QA／零玩家**：[完整結果](../data/native-incense-conversion-20261106.json)、[裁剪原始log](evidence/native-incense-conversion-20261106.log)。public zombie_villager在tick26原生解析為v2；真香薰在tick130呼叫原生villager_converted，tick131看見shaking。1hp目標tick130死於magic；survivor受傷2→1hp，在+60、+120、+2000、+3600仍未完成，期間只有初次香薰hurt。獨立control在+30外來magic1令1→0並死亡，因此不是原生全傷害免疫。tick5830真正出現villager_v2，原生Transformed生成／entity_transformed亦同tick；**5700ticks＝285秒**，javaDelayMatches=false。首次生成讀回有名稱、沒有QA tag／DP marker；本輪沒有下一tick／保存後讀回，不據此宣稱永久遺失或所有metadata等價。
+**2026-11-06實測，BDS1.26.60.6／server2.7.0／T202單獨QA／零玩家**：[完整結果](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-incense-conversion-20261106.json)、[裁剪原始log](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/native-incense-conversion-20261106.log)。public zombie_villager在tick26原生解析為v2；真香薰在tick130呼叫原生villager_converted，tick131看見shaking。1hp目標tick130死於magic；survivor受傷2→1hp，在+60、+120、+2000、+3600仍未完成，期間只有初次香薰hurt。獨立control在+30外來magic1令1→0並死亡，因此不是原生全傷害免疫。tick5830真正出現villager_v2，原生Transformed生成／entity_transformed亦同tick；**5700ticks＝285秒**，javaDelayMatches=false。首次生成讀回有名稱、沒有QA tag／DP marker；本輪沒有下一tick／保存後讀回，不據此宣稱永久遺失或所有metadata等價。
 
 本輪normal_stop=true／引擎exit0／Quit correctly、errors空、players0、SwapPeak0、peak786837504 bytes。wrapper exit1來自已完成觀察但Java時長不符的partial，不是服務崩潰。完整log、report及實際observer留在既有主機證據；QA世界／引擎連結已清理，沒有重啟或第二世界。
 
@@ -142,11 +142,11 @@ Tavern BP會接管 `minecraft:zombie_villager` 及 `minecraft:zombie_villager_v2
 
 [同一窄觀察器](../tools/native/incense-damage-order.js)已改追新事件，追蹤真香薰1hp／2hp、原生Villager與Transformed完成tick、外來傷害、轉換中重設，以及同世界正常停服／重啟後的轉換與已完成村民欄位。它保留首次完成tick，讀active元件及完成後metadata。新來源原生結果見下方；保存／交易及實際聲畫不能由來源檢查宣稱完整等價。原版strength／heal等附帶設定完整保留。
 
-**T203實測（2026-11-06，BDS1.26.60.6／server2.7.0）**：[原始結果與範圍](../data/native-incense-203-20261106.json)、[裁剪原始log](evidence/native-incense-203-20261106.log)。真香薰要求tick135，真正villager_v2與原生Transformed於tick195，**60tick**。重設control於135／155兩次要求，tick215完成，從第二次要求再算**60tick**。1hp目標被magic殺死，2hp目標傷至1hp後完成；獨立外傷control在+30死亡。完成後strength已無；所觀察名稱、variant與skinId保留，QA tag／自訂DP marker未保留，不宣稱任意metadata／交易／裝備全部等價。
+**T203實測（2026-11-06，BDS1.26.60.6／server2.7.0）**：[原始結果與範圍](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-incense-203-20261106.json)、[裁剪原始log](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/evidence/native-incense-203-20261106.log)。真香薰要求tick135，真正villager_v2與原生Transformed於tick195，**60tick**。重設control於135／155兩次要求，tick215完成，從第二次要求再算**60tick**。1hp目標被magic殺死，2hp目標傷至1hp後完成；獨立外傷control在+30死亡。完成後strength已無；所觀察名稱、variant與skinId保留，QA tag／自訂DP marker未保留，不宣稱任意metadata／交易／裝備全部等價。
 
 公開zombie生成、from_village及原生villager zombification三條入口均實際變成v2，因此只確認v2，不能稱兩個native類型均通過。first的partial來自bothNativeTypes=false，不代表真60tick／reset未通過。
 
-**舊v1邊界已收斂（2026-11-06）**：[來源與窄原生結果](../data/native-incense-v1-boundary-20261106.json)／[observer](../tools/native/incense-v1-boundary.js)。v1所選原版仍宣告spawn/summon，正式owner也接受該ID；原T203 early spawn記錄其實在tick25見真v1、26即原生升v2。新場景僅在生成當tick手動呼叫canonical註冊factory的真正onTick，block／actor／time／資料都是真原生；這不證原生Block自然派發順序。tick120的owned CURE事件真命中v1，到122封閉場景已是v2新actor，因此partial立即正常停，不再量v2、reset或保存重啟。不能宣稱v1的60tick／reset／保存通過，也不能據此判v1 event/timer失效。
+**舊v1邊界已收斂（2026-11-06）**：[來源與窄原生結果](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-incense-v1-boundary-20261106.json)／[observer](../tools/native/incense-v1-boundary.js)。v1所選原版仍宣告spawn/summon，正式owner也接受該ID；原T203 early spawn記錄其實在tick25見真v1、26即原生升v2。新場景僅在生成當tick手動呼叫canonical註冊factory的真正onTick，block／actor／time／資料都是真原生；這不證原生Block自然派發順序。tick120的owned CURE事件真命中v1，到122封閉場景已是v2新actor，因此partial立即正常停，不再量v2、reset或保存重啟。不能宣稱v1的60tick／reset／保存通過，也不能據此判v1 event/timer失效。
 
 本次現代QA配置與已查三條入口的「穩定舊v1待驗」收斂為正常類型升級邊界，不設永久兼容待辦、不改runtime或升T。歷史template中保留v1的配置未測，本輪不引入這類世界。生成器仍保留原生差異：v1目標villager、未帶v2的keep_level/drop_equipment。實讀升級後保留名稱，QA tags／三個DP不在新actor；health／variant也改變，這些是native升級讀值，不是香薰完成或存檔後比較。裝備／交易未暴露，沒有mock補值或任意Java data等價主張。
 
@@ -184,7 +184,7 @@ SDK現在接受已通過逐段驗證的完整快照；每段32列、最多8段�
 
 隔離觀察器 [living-effects-capability.js](../tools/native/living-effects-capability.js) 會分別報告感知與摸金校尉。缺少裝備元件時仍跑完感知與重啟，總結果保持 `partial`，執行器回傳失敗；不再因裝備 fixture 的 TypeError 遮住另一項結果。正式 runtime 未改。
 
-2026-11-06 另核有資料層裝備欄的真原版羊駝：最高內建 `vanilla_1.26.30/entities/llama.json` 的 equippable 只在原生 tamed group，slot1接受carpet；舊測試未涵蓋它。[窄原生結果](../data/native-llama-equippable-20261106.json)／[observer](../tools/native/llama-equippable-capability.js)：BDS1.26.60.6／server2.7，生成→既有on_tame→5tick後同actor，is_tamed與inventory已出現，但getComponents、enum與literal getComponent都無equippable。資料層同名元件不等於Script可讀裝備；關閉本引擎／API的這條羊駝入口，不推論其他版本。首輪observer方法名錯誤保留為失敗，不算API陰性；沒有新Player／其他mob／三API重跑／vanilla覆寫／升T。
+2026-11-06 另核有資料層裝備欄的真原版羊駝：最高內建 `vanilla_1.26.30/entities/llama.json` 的 equippable 只在原生 tamed group，slot1接受carpet；舊測試未涵蓋它。[窄原生結果](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-llama-equippable-20261106.json)／[observer](../tools/native/llama-equippable-capability.js)：BDS1.26.60.6／server2.7，生成→既有on_tame→5tick後同actor，is_tamed與inventory已出現，但getComponents、enum與literal getComponent都無equippable。資料層同名元件不等於Script可讀裝備；關閉本引擎／API的這條羊駝入口，不推論其他版本。首輪observer方法名錯誤保留為失敗，不算API陰性；沒有新Player／其他mob／三API重跑／vanilla覆寫／升T。
 
 ## 龍頭完成時的來源（2026-11-05）
 
@@ -437,7 +437,7 @@ guide details, owned HUD interpolation/expiry, personal sound, native Ardent
 block drops and the bounded High Heels improvements. The existing T128 carried
 clone/abort behavior and T127 framing remain. Full ingredient metadata is still
 unsupported; the failed three-potion nested-container route is excluded based on
-[actual engine observations](../data/native-shaker-storage-capabilities-20261008.json).
+[actual engine observations](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-shaker-storage-capabilities-20261008.json).
 Native fixture scope and current client acceptance remain separate; no full
 Java or LIVE success is inferred from the current repair.
 
@@ -466,9 +466,9 @@ These rows default to Forge1.20.1 source c4ec1880; the XP pickup row independent
 | Item | Original expectation | Current implementation gap | Evidence / next scenario |
 | --- | --- | --- | --- |
 | T-LONG-REACH 長臂原生攻擊／挖掘距離 | Forge c4ec1880 `LongReachEffect.java`: BLOCK_REACH／ENTITY_REACH +3 | `bedrock/custom-effects.js:128–129`: 只擴大酒館 item-use 射線；原生攻擊／挖掘／一般實體互動未適配 | L0 inspected; 喝到長臂後，對比超過原生距離的挖方塊、攻擊生物與酒館取酒；各自記錄距離與結果。 |
-| T-GRASS-STEALTH 草叢潛行已鎖定仇恨 | Forge c4ec1880 `GrassStealthEffect.java`: 成熟植物／潛行條件下清除32格內已鎖定的mob target | [updateGrassStealthVisibility](../runtime/BP/scripts/bedrock/custom-effects.js)保留短暫invisibility；未清除既有target | [2026-11-05原生結果](../data/native-grass-stealth-target-20261105.json)：BDS1.26.60.6／server2.12.0-beta的真殭屍已鎖定生存模擬玩家，undefined／null／其他Entity三種寫入均報target唯讀，原目標保留；descriptor只有getter。沒有改runtime或覆寫原版生物；不是此玩法已修復。 |
+| T-GRASS-STEALTH 草叢潛行已鎖定仇恨 | Forge c4ec1880 `GrassStealthEffect.java`: 成熟植物／潛行條件下清除32格內已鎖定的mob target | [updateGrassStealthVisibility](../runtime/BP/scripts/bedrock/custom-effects.js)保留短暫invisibility；未清除既有target | [2026-11-05原生結果](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-grass-stealth-target-20261105.json)：BDS1.26.60.6／server2.12.0-beta的真殭屍已鎖定生存模擬玩家，undefined／null／其他Entity三種寫入均報target唯讀，原目標保留；descriptor只有getter。沒有改runtime或覆寫原版生物；不是此玩法已修復。 |
 | T-HIGH-HEELS 高跟鞋原生步高 | Forge c4ec1880 `HighHeelsEffect.java`: STEP_HEIGHT_ADDITION +0.5 | `bedrock/custom-effects.js:224–239`: 目前條件式 tryTeleport；非原生步高屬性 | L0 inspected; 效果前後走向半磚、樓梯與一格台階，觀察位置、速度與碰撞；移動邊界仍待原生與客戶端。 |
-| T-XP-PICKUP 經驗吸引與原生拾取冷卻 | Forge c4ec1880／Neo a1afba34 `XpDrainEffect.java`：每tick清takeXpDelay，每5tick掃8格，1.5格內逐球playerTouch後清冷卻 | [tickCustomEffects](../runtime/BP/scripts/bedrock/custom-effects.js)保留真球／原生拾取；沒有直接playerTouch／冷卻清除，未證完整Java時序、修補或多人歸屬一致 | [2026-11-06原生結果](../data/native-xp-pickup-20261106.json)：BDS1.26.60.6／server2.7＋GameTest1beta，真Player及每組8隻原版蠹魚死亡40XP、各24球；OFF21tick、正式Allium ON11tick，全取40／剩0。來源推導窄界為兩個Java owner pass、相隔最多5tick，未實跑Java對照、不歸因特定Bedrock內部冷卻。前3輪fixture失敗保留；未改runtime，不重複相同輸入。 |
+| T-XP-PICKUP 經驗吸引與原生拾取冷卻 | Forge c4ec1880／Neo a1afba34 `XpDrainEffect.java`：每tick清takeXpDelay，每5tick掃8格，1.5格內逐球playerTouch後清冷卻 | [tickCustomEffects](../runtime/BP/scripts/bedrock/custom-effects.js)保留真球／原生拾取；沒有直接playerTouch／冷卻清除，未證完整Java時序、修補或多人歸屬一致 | [2026-11-06原生結果](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/data/native-xp-pickup-20261106.json)：BDS1.26.60.6／server2.7＋GameTest1beta，真Player及每組8隻原版蠹魚死亡40XP、各24球；OFF21tick、正式Allium ON11tick，全取40／剩0。來源推導窄界為兩個Java owner pass、相隔最多5tick，未實跑Java對照、不歸因特定Bedrock內部冷卻。前3輪fixture失敗保留；未改runtime，不重複相同輸入。 |
 | T-VISION-OUTLINE 感知穿牆輪廓 | Forge/Neo VisionEffect: 50-tick pulse, 60-tick Glowing, LivingEntity alive/AABB query before effects; radius6/12/18. | T132 fixes class selection including familyless vanilla fish, query-time membership and retained sound feedback. Native Glowing/through-wall rendering remains unavailable or unverified. | Source callback cases plus current native boat/cow/armor stand/cod observer; real Player behind opaque walls must still verify outline, duration and first/repeated-target sound. |
 
 Grass Stealth的官方[experimental Entity.target](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entity?view=minecraft-bedrock-experimental)同頁標成read-only，文字卻寫retrieves or sets（2026-11-05查閱）。採上述真引擎的唯讀結果；[reset_target](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/eventactions/reset_target?view=minecraft-bedrock-stable)是資料驅動實體事件動作，不能當作任意原版mob已具備可呼叫事件。此觀察只封閉本次target setter路線，不推論其他版本永遠沒有入口；未重跑裝備元件探測，也不把測試器成功當成清除仇恨成功。

@@ -27,7 +27,7 @@ station witness 案例、W kill-credit／combat-source 26 項及獨立
 原身份；不覆寫主線已發布 T140 note／history，也不改名為本版證據。
 新 T141／W118 paired BDS 1.26.52.3 的首次 21 項、正常保存／重啟
 22 項及嚴格 recorder 已通過，兩次 0 玩家連線、0 錯誤、正常停止。
-[本候選原生證據](native/T141-W118-20261009.json)綁定實測功能來源
+[本候選原生證據](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/native/T141-W118-20261009.json)綁定實測功能來源
 T `824ec6d1697716cf77dc0fbbf9b0ab9fe7a644d4`、W
 `d02af8c9876d8e376fe592404dab9052fc5ad410`，完整 CI 由修補 PR 執行。
 

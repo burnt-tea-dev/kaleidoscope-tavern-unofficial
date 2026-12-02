@@ -8,7 +8,7 @@ import {installContent} from '../runtime/BP/scripts/core/extension-content.js';
 import {ensureSeat,sitOnFurniture,maintainSeat,tickFurniture,recolorLight,placeFurniture,recoverFurniture,resolveGlasswareHit,registerFurnitureComponents,installFurnitureEvents,FURNITURE_TEST} from '../runtime/BP/scripts/bedrock/furniture.js';
 import {registerDecorationComponents,installDecorationEvents} from '../runtime/BP/scripts/bedrock/decorations.js';
 import {installJavaItemUseOnEvents,nativeEmptyHandBlockUse,nativeBlockUse,JAVA_PLACEMENT_TEST} from '../runtime/BP/scripts/bedrock/java-placement-router.js';
-import {FACING,GLASSWARE_SLOTS,seatFurniture} from '../runtime/BP/scripts/core/furniture.js';
+import {AXIS,DOUBLE_HALF,FACING,GLASSWARE_SLOTS,HALF,POSITION,TABLE_CARDINAL,seatFurniture} from '../runtime/BP/scripts/core/furniture.js';
 
 const NS='kaleidoscope_tavern:',OPEN=NS+'open',d=world.getDimension('overworld'),components=new Map();let serial=0;
 const registry={blockComponentRegistry:{registerCustomComponent:(id,c)=>components.set(id,c)},itemComponentRegistry:{registerCustomComponent(){}}};
@@ -63,6 +63,53 @@ function belowHolder(p,b,mode='Touch',hotbar=false){
  p.location={...p.getHeadLocation(),y:b.location.y-2.5};
  p.getBlockFromViewDirection=()=>({block:b,face:'Down',faceLocation:{x:.75,y:.6875,z:.25}});
 }
+
+test('native placement and destruction refresh the adjoining table',()=>{
+ const table=components.get(NS+'table'),{b:left}=setup(NS+'table',{'minecraft:cardinal_direction':'north',[NS+'position']:0});
+ const right=at({...left.location,x:left.location.x+1},NS+'table',{'minecraft:cardinal_direction':'north',[NS+'position']:0});
+ table.onPlace({block:right});
+ assert.notEqual(left.permutation.getState(NS+'position'),0);
+ const brokenBlockPermutation=right.permutation;
+ right.setPermutation(BlockPermutation.resolve('minecraft:air'));
+ table.onBreak({block:right,brokenBlockPermutation});
+ system.advance(1);
+ assert.equal(left.permutation.getState(NS+'position'),0);
+});
+
+test('interacting with a legacy table transfers its axis to cardinal direction once',()=>{
+ const table=components.get(NS+'table'),{b,p}=setup(NS+'table',{[AXIS]:1,[POSITION]:0,[TABLE_CARDINAL]:'north'});
+ table.onPlayerInteract({block:b,player:p});
+ assert.equal(b.permutation.getState(AXIS),0);
+ assert.equal(b.permutation.getState(TABLE_CARDINAL),'east');
+ const migrated=b.permutation;
+ table.onPlayerInteract({block:b,player:p});
+ assert.equal(b.permutation,migrated);
+});
+
+test('destroying either lamp half removes its remaining partner',()=>{
+ const lamp=components.get(NS+'pendant_lamp'),type=NS+'bell_pendant_lamp';
+ for(const half of [DOUBLE_HALF.UPPER,DOUBLE_HALF.LOWER]){
+  const {b}=setup(type,{[HALF]:half,[FACING]:0});
+  const upper=half===DOUBLE_HALF.UPPER;
+  const partner=at({...b.location,y:b.location.y+(upper?-1:1)},type,{[HALF]:upper?DOUBLE_HALF.LOWER:DOUBLE_HALF.UPPER,[FACING]:0});
+  const brokenBlockPermutation=b.permutation;
+  b.setPermutation(BlockPermutation.resolve('minecraft:air'));
+  lamp.onBreak({block:b,brokenBlockPermutation});
+  system.advance(1);
+  assert.equal(partner.typeId,'minecraft:air');
+ }
+});
+
+test('the stool tick restores a removed seat without duplicating it',()=>{
+ const {b}=setup();
+ const removed=ensureSeat(b);
+ removed.remove();
+ const tick=components.get(NS+'stool').onTick;
+ tick({block:b});tick({block:b});
+ const seats=d.getEntities({type:removed.typeId,location:b.location,maxDistance:1});
+ assert.equal(seats.length,1);
+ assert.notEqual(seats[0].id,removed.id);
+});
 
 test('seat maintenance enumerates only its bounded batch and progresses after invalid handles retire',()=>{
  const helpers=FURNITURE_TEST.helpers;helpers.clear();let enumerated=0;

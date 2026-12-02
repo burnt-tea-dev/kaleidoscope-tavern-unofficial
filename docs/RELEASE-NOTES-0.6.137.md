@@ -6,12 +6,12 @@
 
 ## 修復原因與行為
 
-[T136 原始配套報告](native/T136-W113-20261009.json) 的首次啟動通過，
+[T136 原始配套報告](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/native/T136-W113-20261009.json) 的首次啟動通過，
 重啟卻在 saved appearance lease not restored 失敗。獨立世界副本的較早
 實際資料有 speed lease ticks=540、native ticks=537；最後原生效果仍有
 464 ticks、ShowParticles=0，保存的光效紀錄已消失。
 
-新的[唯讀原生事件追蹤](native/AURA-RELOAD-DIAGNOSIS-20261009.json)確定原因：同一 restart tick 的 entityLoad 先以
+新的[唯讀原生事件追蹤](https://github.com/burnt-tea-dev/kaleidoscope-tavern-unofficial/blob/1fc39a9aa16e31bdc7c0efe07ccb70c20a3e6f22/docs/native/AURA-RELOAD-DIAGNOSIS-20261009.json)確定原因：同一 restart tick 的 entityLoad 先以
 保存 550／native 549 成功恢復 ownership，緊接的原生 EffectAdd 仍是 549，
 卻被原程式視為外部刷新，造成 handoff 增加並清除紀錄。不是效果未保存，
 也不需要放寬原本最多 5 ticks 的保存比對或補施效果。

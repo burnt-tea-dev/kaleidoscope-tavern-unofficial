@@ -1,3 +1,7 @@
+## 0.6.232 — 2026-12-01
+
+Restore automatic stool seat recovery and pendant lamp cleanup, migrate legacy table directions on use, and save active mob effects before entity unload. Allow server sources to enable or disable runtime diagnostics. This paired version is prepared for source review and CI.
+
 ## 0.6.231 — 2026-11-17
 
 Integrate the reviewed retained-stack drink nutrition caller, board anchor and cup-state reuse, and the native CustomForm board editor using server-ui 2.2.0. Preserve raw Done/Cancel saves, alignment extensions, Java character limits, existing gameplay sources, history and data protection. Client multiline, scrolling, focus and exact input capacity remain unconfirmed. This is source delivery preparation, with no family installation or full Java parity claim.

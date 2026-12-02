@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeItems} from './native-item-storage.js';
 import {feedback} from './break-feedback.js';
 import {registerJavaBlockUseHandler} from './java-placement-router.js';
@@ -9,7 +10,7 @@ import {potionDisplayInput,potionIdentity,restorePotion} from './potions.js';
 import {potionDisplayColor} from '../core/potions.js';
 import {CARDINALS,oppositeFacing} from '../core/java-placement.js';
 import {nativeStorageAnchor} from '../core/native-storage-anchor.js';
-import {tickStorageVisuals} from './storage-visual-maintenance.js';
+import {tickStorageVisuals,registerStorageVisualMaintenance} from './storage-visual-maintenance.js';
 import {check} from '../core/util.js';
 import {makeStack,hand,inventory,handSnapshot,sameHand,placementTake,safe,canWrite,canInteract,pickupOutputs,commitPickupInventory,pickupFeedback,requireBlockReach,blockAt} from './transactions.js';
 import {waterSnapshot,waterAt,setWithWater,restoreWater} from './waterlogging.js';
@@ -120,8 +121,8 @@ export function takeVanillaBottle(player,block){
  pickupFeedback(player,block,plan);return true;
 }
 export function installVanillaBottleDisplayEvents(){
- world.afterEvents.entityLoad.subscribe(({entity})=>{if(entity.isValid&&entity.typeId===VISUAL){visuals.set(entity.id,entity);system.run(()=>maintainPotionBottleVisual(entity));}});
- system.runInterval(tickPotionBottleVisuals,20);
+ registerEntityLoad(VISUAL,entity=>{if(entity.isValid){visuals.set(entity.id,entity);system.run(()=>maintainPotionBottleVisual(entity));}});
+ registerStorageVisualMaintenance(tickPotionBottleVisuals);
  registerJavaItemUseOnRoute({id:'vanilla-bottle-displays',matches:id=>Object.hasOwn(TARGETS,id),plan:({player,block,face})=>player.isSneaking?{face}:undefined,execute:({player,block,plan})=>placeVanillaBottle(player,block,plan.face)});
  registerJavaBlockUseHandler(e=>{
   if(e.cancel||!VALID.has(e.block.typeId)||handSnapshot(e.player).id)return;

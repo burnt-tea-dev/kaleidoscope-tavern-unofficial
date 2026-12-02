@@ -2,6 +2,7 @@
  * Java MolotovBlockItem uses a generated 2D item + SPEAR, NOT a held block model.
  * Do not add a second scripted throw/consume or rewrite rack shoot(velocity).
  */
+import {registerDiagnosticScriptEvent} from './diagnostic-events.js';
 import {system,world} from '@minecraft/server';
 import {emitBurst} from './effect-feedback.js';
 import {FIRE_NEIGHBORS,molotovFirePlacement} from '../core/molotov-fire.js';
@@ -42,12 +43,12 @@ export function resolveMolotovImpact(event){
 }
 export function installMolotovEvents(){
  if(installed)return;installed=true;
- system.afterEvents.scriptEventReceive.subscribe(e=>{
-  if(e.id!=='kaleidoscope_tavern:molotov_diagnose'||e.sourceEntity?.typeId!=='minecraft:player')return;
+ registerDiagnosticScriptEvent('kaleidoscope_tavern:molotov_diagnose',e=>{
+  if(e.sourceEntity?.typeId!=='minecraft:player')return;
   const p=e.sourceEntity;
   const own=molotovDiagnostics.samples.filter(x=>x.ownerId===p.id).map(x=>({tick:x.tick,delayTicks:x.delayTicks,speed:x.speed,spawnAboveFeet:x.spawnY-x.feetY,spawnBelowEye:x.headY-x.spawnY,heldTicks:x.release?.heldTicks??null}));
   p.sendMessage('[Tavern Molotov] '+JSON.stringify({observedNativeProjectiles:own,clientAnimationConfirmed:false,delayedSampleIsNotInitialVelocity:true,firePlacement:{normal:molotovDiagnostics.normalFires,soul:molotovDiagnostics.soulFires,adjacentFlammable:molotovDiagnostics.sideSupportedFires,unclassifiedLegacy:molotovDiagnostics.unclassifiedSupports,fullJavaPredicate:false}}));
- },{namespaces:['kaleidoscope_tavern']});
+ });
  world.afterEvents.projectileHitBlock.subscribe(resolveMolotovImpact);
  world.afterEvents.projectileHitEntity.subscribe(resolveMolotovImpact);
  world.afterEvents.entitySpawn.subscribe(e=>{if(e.entity?.typeId===THROWN_MOLOTOV)sampleNative(e.entity);});

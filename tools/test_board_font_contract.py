@@ -22,8 +22,7 @@ class BoardFontContract(unittest.TestCase):
         cls.root = Path(cls.temp.name)
         for name in runtime_sources() | {METRICS, SOURCE, CONTROLLERS, *RENDERING,
                                         'data/baseline-reconciliation.json',
-                                        'data/launch-repair-reference.json',
-                                        'data/efficiency-repair-reference.json'}:
+                                        'data/launch-repair-reference.json'}:
             target = cls.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)

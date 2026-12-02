@@ -13,7 +13,17 @@ export const isBottleBlock=block=>[...Object.keys(BOTTLES)].some(base=>bottleBlo
 export const cupItem=block=>block==='kaleidoscope_tavern:cup_empty_glassware'?'kaleidoscope_tavern:empty_glassware':Object.keys(COCKTAILS).find(item=>cupBlock(item)===block);
 export const isCupBlock=block=>cupItem(block)!==undefined;
 export const externalVisual=(helper,item)=>externalDrink(item)?.visuals?.[helper.split(':')[1]]??helper;
-export const isExternalVisual=(type,helper)=>type===helper||[...drinks.values()].some(d=>d.visuals?.[helper.split(':')[1]]===type);
+const visualRoles=new Map();
+export const externalVisualRoles=type=>visualRoles.get(type)??[];
+export const isExternalVisual=(type,helper)=>type===helper||visualRoles.get(type)?.has(helper)===true;
+function refreshVisualRoles(){
+ visualRoles.clear();
+ for(const {visuals} of drinks.values())for(const [role,type] of Object.entries(visuals??{})){
+  let roles=visualRoles.get(type);
+  if(!roles){roles=new Set();visualRoles.set(type,roles);}
+  roles.add('kaleidoscope_tavern:'+role);
+ }
+}
 export function installContent(source,content=[],foundation={}){
  for(const row of foundations.get(source)?.furniture??[])furnitureDefinitions.delete(row.block);
  for(const row of foundation.furniture??[])furnitureDefinitions.set(row.block,row);
@@ -32,6 +42,7 @@ export function installContent(source,content=[],foundation={}){
    d.items.forEach((item,i)=>drinks.set(item,{...d,modNameKey:foundation.modNameKey,item,quality:i+1,id:item,kind:d.visualKind}));
   }else COCKTAILS[d.item]={name:d.item.split(':')[1],block:d.block,effects:d.effects};
  }
+ refreshVisualRoles();
 }
 export function externalEffectSource(effect){const source=effect?.split(':')[0];return sources.has(source)?source:undefined;}
 

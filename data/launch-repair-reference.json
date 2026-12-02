@@ -119,102 +119,6 @@
       "after": "022b909740799149f3544bd8481300c8af739c4a970e6ce67e162efdfdb8fd96",
       "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable. 0.6.50: repair coincident drink faces, sofa corner collision, chalkboard strip ordering, native storage gaze selection and Java tag-based guide ingredients."
     },
-    "runtime/BP/blocks/stool_black.json": {
-      "before": "f37406c15550f3486258e091c47e5f757b0d406f7efc91ae2da4e5a055622832",
-      "beforeProjected": "f37406c15550f3486258e091c47e5f757b0d406f7efc91ae2da4e5a055622832",
-      "after": "ff165c33233e3e4b8abe832059ad0a67068dc78086b4f973b2fb20b97c9ddcaa",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_blue.json": {
-      "before": "2fc5d06ec54ce5f558b0fe23e9801707a5a6d841748ade36c84507697e4acaa3",
-      "beforeProjected": "2fc5d06ec54ce5f558b0fe23e9801707a5a6d841748ade36c84507697e4acaa3",
-      "after": "1077201174082c34ccbe779365ee0713eb793fc7d06297593895ea99b0a61376",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_brown.json": {
-      "before": "1d7a8a7729d87c2dab18849e24d9f535d41e2c96ac441b204bceb865027c0e78",
-      "beforeProjected": "1d7a8a7729d87c2dab18849e24d9f535d41e2c96ac441b204bceb865027c0e78",
-      "after": "c4315bf62c4e7037394188ff2563b02e56b3a3177476aaaf59c3f2963e0d97b3",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_cyan.json": {
-      "before": "31a9349d76183eb8443d58fa9f744771f0cff6b3d022063c8443018d2952acc1",
-      "beforeProjected": "31a9349d76183eb8443d58fa9f744771f0cff6b3d022063c8443018d2952acc1",
-      "after": "2eb94d6566f52dbe5a041db09f35867ebed2ab3dd374eec8789797294ecfc799",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_gray.json": {
-      "before": "6f6f4b062c91b673418a0e1f1d3ae0d041b0ab64c7824de1be0b8592c9963479",
-      "beforeProjected": "6f6f4b062c91b673418a0e1f1d3ae0d041b0ab64c7824de1be0b8592c9963479",
-      "after": "10f990d052450e038d3e1035c966231ecbd458e45919f47e6b467886255694e8",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_green.json": {
-      "before": "8373effd2fe11d0cfe78853aa9fc75fbb0c4a78197b9eb9e32513ac822f577a1",
-      "beforeProjected": "8373effd2fe11d0cfe78853aa9fc75fbb0c4a78197b9eb9e32513ac822f577a1",
-      "after": "3fa4e4be06a77a90c23c35827578a145e59c65740f20bb975171e0e3bf81c9aa",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_light_blue.json": {
-      "before": "0951bb1b6669b15c50725fadc97a4148ae6a794049fd1c94befd80bf2120073f",
-      "beforeProjected": "0951bb1b6669b15c50725fadc97a4148ae6a794049fd1c94befd80bf2120073f",
-      "after": "9c709bad8516cde219e72f165fe0222ed061e2334af18bfe2f5960f90b8c9adb",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_light_gray.json": {
-      "before": "7cc5cdd943b1314216f2aa7af2dccf57aa13572b4ea56423392eed9f0cc117ff",
-      "beforeProjected": "7cc5cdd943b1314216f2aa7af2dccf57aa13572b4ea56423392eed9f0cc117ff",
-      "after": "6fe188c227c8dda47c96621d55378f4f0e5882955a0e876c28fbadc9b0e81f47",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_lime.json": {
-      "before": "ec7290af4817649e0ecf26ce12318fef9f49574eb16805c33421c8d077ddfd1b",
-      "beforeProjected": "ec7290af4817649e0ecf26ce12318fef9f49574eb16805c33421c8d077ddfd1b",
-      "after": "2f8151d89d2a4dc2a49b7691d2fe95263773c4bd09f500c283439e023a9fd477",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_magenta.json": {
-      "before": "731adeb6ebfc908072ed2976e9006c6f8f9e53e01c12efc0bfc32ebd7489113a",
-      "beforeProjected": "731adeb6ebfc908072ed2976e9006c6f8f9e53e01c12efc0bfc32ebd7489113a",
-      "after": "b25e8d472d3c248970e117f3add55fb5a822974b070820fa88588c1c13d61d6d",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_orange.json": {
-      "before": "b8397ec3d5378a4d46cc183131716fe779e97a122317a66ac318edc6ccf96de2",
-      "beforeProjected": "b8397ec3d5378a4d46cc183131716fe779e97a122317a66ac318edc6ccf96de2",
-      "after": "ab6cd8a3ffa7159f8f40b08886a5549dad19c1938b7bd4d836531c12f5d34359",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_pink.json": {
-      "before": "8bb739363f02ab3abaa61d063a14e6e79eaf98a383745c49fff6c0be29c1ce02",
-      "beforeProjected": "8bb739363f02ab3abaa61d063a14e6e79eaf98a383745c49fff6c0be29c1ce02",
-      "after": "c2ca442e8dc23b6ae3d6f08597298b07d6b26a90f193fe42a74ad4a6d3e1c550",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_purple.json": {
-      "before": "b1fa098a018ea645fbb7da67a5d7d78de869c60b9c9d7079f395a7959f94fa9b",
-      "beforeProjected": "b1fa098a018ea645fbb7da67a5d7d78de869c60b9c9d7079f395a7959f94fa9b",
-      "after": "8a976766b47b26381d7232c07837b8ef19edb555d3d0f8adcb7cae7afe2b2942",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_red.json": {
-      "before": "97b994542f81fec115823c105bab276dbb17e98f157af3cbf1819f9142c066bb",
-      "beforeProjected": "97b994542f81fec115823c105bab276dbb17e98f157af3cbf1819f9142c066bb",
-      "after": "db9853869e900075d009e02d4e1ba2467a72b2490bf00c288253c3683b87b0f1",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_white.json": {
-      "before": "19804dd89ed85bdb104b86062a9a9c3270d9c8e59b6e983d11c66f2f4f8230a7",
-      "beforeProjected": "19804dd89ed85bdb104b86062a9a9c3270d9c8e59b6e983d11c66f2f4f8230a7",
-      "after": "ea4d696847684cd0fbcef3590b2377b325f134f37e4af25bf934da14621c2a5b",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/stool_yellow.json": {
-      "before": "03a6c15a15ce9cfb0d6f4acfaa67398fdd0ae00cab6a704a2533d81ee41eadd8",
-      "beforeProjected": "03a6c15a15ce9cfb0d6f4acfaa67398fdd0ae00cab6a704a2533d81ee41eadd8",
-      "after": "5660bc44f6014b0901528031de022d661de937f02424da46e47ad10394d11508",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
     "runtime/BP/blocks/white_sofa.json": {
       "before": "3c8d740abcfc9948b31b64bda19ed1282fb6b3654dc37238259e67408b3173dc",
       "beforeProjected": "660135a39ea4d71995c8a0e5343e6f01ae3ebb3013ff03ffe61d25ac40eb38f2",
@@ -334,18 +238,6 @@
       "beforeProjected": "6514b64225fbbd8756884f858eec4a99d4fca4500cc42a5b0fa2b3a27e035ad7",
       "after": "76bdf29559799d3f10b131759bc0811d58f9f83f3c8b881c2f84c9b99d92b75b",
       "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata."
-    },
-    "runtime/BP/scripts/bedrock/stateful-storage-router.js": {
-      "before": "5956595116ce5dfa3c781117f76ad82704078819698158f0fa6921b02c20ad00",
-      "beforeProjected": "5956595116ce5dfa3c781117f76ad82704078819698158f0fa6921b02c20ad00",
-      "after": "0d370c09edcb921af513045bdca1ff20af4dcd0f52e3ad18863b5b4855d433d7",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable. 0.6.50: repair coincident drink faces, sofa corner collision, chalkboard strip ordering, native storage gaze selection and Java tag-based guide ingredients. 0.6.52: use the actual InputInfo.lastInputModeUsed property so shared native storage ray selection executes; preserve off-crosshair touch input. 0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. 0.6.63: export the shared gaze-hit helper for the hanging rack; storage block behaviour unchanged. 0.6.63b: convert the shared gaze hit through the measured face basis (east/west faces arrive z-mirrored) so cabinet and rack slot selection matches the aimed shelf on every facing. 0.6.64: pick storage and glassware slots from the player's own aim ray against the reviewed selection box, so no engine face basis (and no unmeasured face) can mirror the pick. 0.6.64: use the aim point for every input mode (touch taps previously kept the engine event hit, which is the mirrored one); log mode/engine/ray/aimed/used for the first twelve picks per session. 2026-09-29 storage root-cause fix: valid touch aim survives absent native hit and diagnostic errors; schema-2 resolved point reflects actual consumer input. No slot/save/render remapping."
-    },
-    "runtime/BP/scripts/bedrock/tilted-rack.js": {
-      "before": "11241d384c119ebe3d4263ee6350189c1e32d86a46c7d12f5168735b882c3303",
-      "beforeProjected": "11241d384c119ebe3d4263ee6350189c1e32d86a46c7d12f5168735b882c3303",
-      "after": "5d23a366f89e4a63d4c0e49fff2be358ed832106cdf4174128ff19f5178b3f15",
-      "reason": "Reviewed reconciliation of PRs #25/#50/#69/#88 and paired version bump; preserves native pick, storage and creative metadata. 0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. Pickup parity audit 2026-09-29: native ItemStack persistence, Java storage/main-hand versus Forge inventory delivery, per-block creative handling, exact Java slot boundaries and feedback; details in docs/PICKUP-PARITY-20260929.md."
     },
     "runtime/BP/scripts/bedrock/tipsy-visual.js": {
       "before": "d7994fbba6cd911f754ea125fe467a87de3ddf6c3b89b7322194c3896da888a8",
@@ -615,12 +507,6 @@
       "before": "916173574c8123f1dd17a36de741fcb6d9a75264604e666666d51a91691868dd",
       "beforeProjected": "4b70c55f6887c21402e5797b76b1bbcba46876f0907864b3543a32df6b3ff0aa",
       "after": "6d8bebcc5fa93e393b5f4de509a2e1601dc7eae3c09a19948f5ddc3fa230c489",
-      "reason": "0.6.46: shared Cookery-style creative taxonomy and product guide cleanup; menu metadata/text only, gameplay IDs and mechanics preserved. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
-    },
-    "runtime/BP/blocks/table.json": {
-      "before": "cf2843d0f41d576ddb730da4804ca2802f8533a456cde94584e1405887a7f038",
-      "beforeProjected": "cf02799aefbba5657f5226fd838a85ca5dadc8e49566fe52ed9b52206529a1e2",
-      "after": "1da3d1e534e933a9051db877c692e7d5be9f5b99b5f561a52fef5f624ad265ab",
       "reason": "0.6.46: shared Cookery-style creative taxonomy and product guide cleanup; menu metadata/text only, gameplay IDs and mechanics preserved. 0.6.48: reviewed native product preparations, destruction cleanup, Java resistance/selection and native potion delivery IDs as applicable."
     },
     "runtime/BP/blocks/poppy_sandwich_board.json": {
@@ -1607,30 +1493,6 @@
       "after": "acff3cf0ebf1535bc91fdaac4a012b70bfefd48dfe1022515c8da63b26c08881",
       "reason": "0.6.54: correct barrel/tap/aging instructions; derive legacy pages from the canonical Cookery chapter; expose feedback failures and truthful guide delivery state. 0.6.54: correct barrel/tap/aging instructions; derive legacy pages from the canonical Cookery chapter; expose feedback failures and truthful guide delivery state. 2026-09-28 effects review: Source-derived post-commit feedback, isolated cosmetic failures and real splash lifecycle; preserves PR93 carrier repair. See docs/EFFECTS-REPORT-FOLLOWUP-20260928.md."
     },
-    "runtime/BP/scripts/bedrock/immersion.js": {
-      "before": "4ae0226302907d36b661e84bd1a708c8b25fc755d81f6ff25a0b3bd593ada37c",
-      "beforeProjected": "4ae0226302907d36b661e84bd1a708c8b25fc755d81f6ff25a0b3bd593ada37c",
-      "after": "1e4f18ab2ff491f46e70748adc7559d0708a78d75e8a400840a7b4ed5634106d",
-      "reason": "0.6.54: correct barrel/tap/aging instructions; derive legacy pages from the canonical Cookery chapter; expose feedback failures and truthful guide delivery state.; follow-up real-client shaker clip: use native player perspective variable; local non-positional and observer positional sounds. 2026-09-28 effects review: Source-derived post-commit feedback, isolated cosmetic failures and real splash lifecycle; preserves PR93 carrier repair. See docs/EFFECTS-REPORT-FOLLOWUP-20260928.md."
-    },
-    "runtime/BP/scripts/bedrock/cellar-cabinet.js": {
-      "before": "fa58d24275e5742d2225e0428985d64153826a145159474696c5c795b9c94f84",
-      "beforeProjected": "fa58d24275e5742d2225e0428985d64153826a145159474696c5c795b9c94f84",
-      "after": "3af9f7d6640736cb477ffc4d0a7869958d9b9d155aac3f2e020d3f2eb3ea5ab8",
-      "reason": " 0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. Pickup parity audit 2026-09-29: native ItemStack persistence, Java storage/main-hand versus Forge inventory delivery, per-block creative handling, exact Java slot boundaries and feedback; details in docs/PICKUP-PARITY-20260929.md."
-    },
-    "runtime/BP/scripts/bedrock/circular-rack.js": {
-      "before": "a486b56ed87b9bd318f5696df8508b36c85d5bffb3bab56fa86256127610a3f6",
-      "beforeProjected": "a486b56ed87b9bd318f5696df8508b36c85d5bffb3bab56fa86256127610a3f6",
-      "after": "97f91a5a4b3f81b7ed54ef4d48eb18bbc33122b8b875da46ade3780012405d5a",
-      "reason": "0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. 2026-09-28 effects review: Source-derived post-commit feedback, isolated cosmetic failures and real splash lifecycle; preserves PR93 carrier repair. See docs/EFFECTS-REPORT-FOLLOWUP-20260928.md.  0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. Pickup parity audit 2026-09-29: native ItemStack persistence, Java storage/main-hand versus Forge inventory delivery, per-block creative handling, exact Java slot boundaries and feedback; details in docs/PICKUP-PARITY-20260929.md."
-    },
-    "runtime/BP/scripts/bedrock/bar-cabinet.js": {
-      "before": "ca1c3717c30c54e8ef0e5ba59a15ef12d99198eef103d6b9b7d23ae07c180046",
-      "beforeProjected": "ca1c3717c30c54e8ef0e5ba59a15ef12d99198eef103d6b9b7d23ae07c180046",
-      "after": "3018ef009fa87f12b6a902a3e4fecf8c9685dbda49b64a61ceb54a23552bf3bb",
-      "reason": " 0.6.56: remove unsolicited success hints; index live cabinet helper anchors before removal and prune invalid storage maintenance references. Pickup parity audit 2026-09-29: native ItemStack persistence, Java storage/main-hand versus Forge inventory delivery, per-block creative handling, exact Java slot boundaries and feedback; details in docs/PICKUP-PARITY-20260929.md."
-    },
     "runtime/RP/ui/hud_screen.json": {
       "before": "5da651746453ffe082090da1a155ba985736ae3381c116269d35ff2ca58e94ca",
       "beforeProjected": "5da651746453ffe082090da1a155ba985736ae3381c116269d35ff2ca58e94ca",
@@ -1898,7 +1760,6 @@
     "Tipsy camera-only roll is NOT restored or claimed verified"
   ],
   "newRuntimeFiles": {
-    "runtime/BP/functions/kt_molotov_diagnose.mcfunction": "97ca130cd2b40792d47af9f711373273590592795817f844d8531f3f89553d31",
     "runtime/BP/functions/kt_tipsy_diagnose.mcfunction": "eb4596fffa1a5865dd3cd363085c66048d41b41ca695206427cca325dff924bf",
     "runtime/BP/scripts/core/incense-sampling.js": "cb2571534df3cdb3f94deb8c29391b85575d092c8504f7b96909860130d73696",
     "runtime/BP/scripts/core/guide-preparation.js": "46036ece1e0a9a8c223bbc11ac379c160894245ca00e982cabf8c5fb7558e57c",
@@ -1943,7 +1804,6 @@
     "runtime/RP/models/entity/liquid_barrel_water.geo.json": "eb0a16c9854581b1497708a3c93b368ec40debd0fc02c6b18b28e66366521ae7",
     "runtime/BP/scripts/bedrock/effect-feedback.js": "da270ff1430589bcf324b0acee033d557aa4750911d733be49b6b518f5fd49da",
     "runtime/BP/scripts/bedrock/interaction-particles.js": "28bca29f15001539ff88118d301e3bd0a1da92f53321054349ed59eeae1ac64b",
-    "runtime/BP/scripts/bedrock/java-ambient.js": "788b4c328d58d5d2dd6581a54d2bfa9452846fe207b42f7543708672efc86421",
     "runtime/BP/scripts/core/effect-feedback.js": "32468dfbda917724a99f219014fbe38e96bf73e53c13f4d6fdb682605a5ae1de",
     "runtime/BP/scripts/core/interaction-particles.js": "b7b67cd3f4df3df4f8fd0eb98607541797f7591ebbf4fd5bd39c912609b57bcd",
     "runtime/BP/scripts/core/java-ambient-sampling.js": "c511635e865cce8e7f51a0868e83949d92b073d2c32ff663f1915ade51f81190",
@@ -2257,6 +2117,43 @@
       "reason": "Retire unreachable owned module; current consumers and retained production coverage reviewed in the 2026-10-19 runtime retirement evidence. Historical baseline/preimages remain unchanged.",
       "retiredSourceCommit": "a5c1e0093c8f14a755d5ea403a4c547744c04c25",
       "retiredSourceSha256": "cfbda3933582450867542f470406517383363e2c11b213017ea05c8c82530fc9"
+    },
+    "runtime/BP/functions/kt_c1_kit.mcfunction": {
+      "before": "c391bf0994256ab6caa1c2e2979fcb95a0f283912962f32a484bcf4210cdb697",
+      "beforeProjected": "c391bf0994256ab6caa1c2e2979fcb95a0f283912962f32a484bcf4210cdb697",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c2_kit.mcfunction": {
+      "before": "05ab799f4b6ebb9a5fc2cdfb29737213c1f9386ef1247950fe6a81a85e10a432",
+      "beforeProjected": "05ab799f4b6ebb9a5fc2cdfb29737213c1f9386ef1247950fe6a81a85e10a432",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c3_kit.mcfunction": {
+      "before": "315431de881aa69b7e8bd6d2d8b6e070c8c534d725aac371f3a994e424e99417",
+      "beforeProjected": "315431de881aa69b7e8bd6d2d8b6e070c8c534d725aac371f3a994e424e99417",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c4_kit.mcfunction": {
+      "before": "2e38c7aa51960c10234c79953d9f4807559b1d91eaa9063e65620a6c61876827",
+      "beforeProjected": "2e38c7aa51960c10234c79953d9f4807559b1d91eaa9063e65620a6c61876827",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c5_kit.mcfunction": {
+      "before": "869f53391bbb2c3ef12e7fe608dd9aa8287c5ed53d7015bb34e7283ebc7aa180",
+      "beforeProjected": "869f53391bbb2c3ef12e7fe608dd9aa8287c5ed53d7015bb34e7283ebc7aa180",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_c6_kit.mcfunction": {
+      "before": "dd6ae564522ebfcbcbef868254279cef3cdeaf98f4ef34429052e043efdc9fa3",
+      "beforeProjected": "dd6ae564522ebfcbcbef868254279cef3cdeaf98f4ef34429052e043efdc9fa3",
+      "reason": "Retire the pre-release item-grant kit from the playable pack."
+    },
+    "runtime/BP/functions/kt_molotov_diagnose.mcfunction": {
+      "before": null,
+      "beforeProjected": null,
+      "reason": "Retire the Molotov diagnostic function after gating the diagnostic script event.",
+      "retiredSourceCommit": "641b7063f098fa72b527d0470b4372d27f6adcb4",
+      "retiredSourceSha256": "97ca130cd2b40792d47af9f711373273590592795817f844d8531f3f89553d31"
     }
   },
   "historicalChanges": {
@@ -2403,6 +2300,7 @@
     "runtime/BP/scripts/bedrock/native-item-storage.js": "11fb28849d6f6c798d20546985add6a12dde59cb3bb30b01e8fe6d1bfa4f4b5a",
     "runtime/BP/scripts/core/native-item-storage.js": "347b0220a9be0d796a73cbd2bf258ce5b51525ede304fadc10ce48ccf4a9573b",
     "runtime/BP/scripts/bedrock/molotov.js": "2504519777d71c862e21012681c91c4d69a4a6b8e41805958f8ab4c9b49d8301",
-    "runtime/BP/scripts/core/projectile-parity.js": "88cbe00e64c54a1a039172ae2683b6558869616fb5420302e6d93d53cc93f4d2"
+    "runtime/BP/scripts/core/projectile-parity.js": "88cbe00e64c54a1a039172ae2683b6558869616fb5420302e6d93d53cc93f4d2",
+    "runtime/BP/functions/kt_molotov_diagnose.mcfunction": "97ca130cd2b40792d47af9f711373273590592795817f844d8531f3f89553d31"
   }
 }

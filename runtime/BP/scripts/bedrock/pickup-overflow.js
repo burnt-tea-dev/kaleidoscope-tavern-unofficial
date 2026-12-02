@@ -1,4 +1,5 @@
 /** Forge giveItemToPlayer overflow, without overriding minecraft:item/player definitions. */
+import {registerEntityLoad} from './entity-load.js';
 import {world,system} from '@minecraft/server';
 export const PICKUP_AFTER='kaleidoscope_tavern:pickup_after';
 export const TOMB_PICKUP_UNLOCK='kaleidoscope_tavern:tomb_pickup_unlock';
@@ -92,7 +93,7 @@ let installed=false;
 export function installPickupOverflowEvents(){
  if(installed)return;installed=true;
  world.beforeEvents.entityItemPickup.subscribe(delayOverflowPickup);
- world.afterEvents.entityLoad.subscribe(({entity})=>restore(entity));
+ registerEntityLoad('minecraft:item',restore);
  world.afterEvents.entityRemove.subscribe(({removedEntityId})=>active.delete(removedEntityId));
  world.afterEvents.worldLoad.subscribe(()=>{
   for(const dimension of ['overworld','nether','the_end'])try{

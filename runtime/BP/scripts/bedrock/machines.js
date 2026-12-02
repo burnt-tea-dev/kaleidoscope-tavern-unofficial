@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {bottlePermutationBlock,bottlePermutationStates} from '../core/bottle-display-schema.js';
 import {playWorldSound,spawnWorldParticle} from './feedback-diagnostics.js';
 import {emitBurst,tapComplete} from './effect-feedback.js';
@@ -485,7 +486,7 @@ export function installMachineEvents(){
   }));
  });
  registerProtectedBreakRoute({id:'machines',isBlock:block=>OWN_BLOCKS.has(block?.typeId),guard:guarded,recover:({player,block})=>dismantle(player,block)});
- if(world.afterEvents.entityLoad)world.afterEvents.entityLoad.subscribe(({entity})=>{
+ registerEntityLoad(undefined,entity=>{
   if(!isMachineVisual(entity))return;
   system.run(()=>{try{const raw=entity.getDynamicProperty('kt:core'),key=entity.getDynamicProperty('kt:anchor');if(!raw||!key)return;const p=JSON.parse(raw),block=blockAt(entity.dimension,p);if(!block)return;
    const s=store.load(key);if(!s||![TUB,CORE].includes(block.typeId)||s.token!==entity.getDynamicProperty('kt:token')){entity.remove();if(s&&[TUB,CORE].includes(block.typeId))safeVisuals(block,s);}

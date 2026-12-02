@@ -1,16 +1,16 @@
 {
-  "version": "0.6.231",
-  "tag": "v0.6.231",
-  "title": "Tavern 0.6.231: reviewed CustomForm board and drink source integration",
+  "version": "0.6.232",
+  "tag": "v0.6.232",
+  "title": "Tavern 0.6.232: runtime maintenance",
   "prerelease": false,
   "publication_request": false,
   "public_notes_path": "CHANGELOG.md",
-  "public_notes_inline": "Integrate the reviewed retained-stack drink nutrition caller, board anchor and cup-state reuse, and the native CustomForm board editor using server-ui 2.2.0. Preserve raw Done/Cancel saves, alignment extensions, Java character limits, existing gameplay sources, history and data protection. Client multiline, scrolling, focus and exact input capacity remain unconfirmed. This is source delivery preparation, with no family installation or full Java parity claim.",
+  "public_notes_inline": "Restore automatic stool seat recovery and pendant lamp cleanup, migrate legacy table directions on use, and save active mob effects before entity unload. Allow server sources to enable or disable runtime diagnostics. This paired version is prepared for source review and CI.",
   "client_acceptance": "pending",
   "full_client_acceptance": "pending",
   "client": false,
   "production_ready": false,
   "publication_ready": false,
   "family_ready": false,
-  "status": "reviewed_source_pending_root_exact_head_review"
+  "status": "source_pending_root_review"
 }

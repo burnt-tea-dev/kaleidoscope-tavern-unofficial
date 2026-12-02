@@ -3,6 +3,7 @@
 import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
 from baseline_reference import previous_bytes,additions as baseline_additions
+from reviewed_changes import validate_removals
 from check_potion_bottle_visual import check as check_potion_visual, runtime_sources as potion_runtime_sources
 from foundation.source_contract import check as check_foundation_sources, runtime_sources as foundation_runtime_sources
 from current_extension_source_contract import check as check_extension_sources, runtime_sources as extension_runtime_sources
@@ -67,8 +68,6 @@ def main():
     ref=read(ROOT/'data/launch-repair-reference.json')
     for section in ('reviewedChanges','newRuntimeFiles'):
         ref[section]={name:row for name,row in ref[section].items() if name not in creative_sources}
-    from efficiency.reference import apply_efficiency_reference
-    ref=apply_efficiency_reference(ref,ROOT)
     # Validate the current catalogue/material/animation outputs once here. The
     # foundation CI job separately exercises the actual adapter and ice -> sugar
     # transition with barrel-materials.test.mjs; neither is a client render test.
@@ -80,7 +79,7 @@ def main():
             raw=(args.java_source/name).read_bytes().replace(b'\r\n',b'\n')
             assert hashlib.sha256(raw).hexdigest()==digest,('Java source mismatch',name)
             verified+=1
-    removed=ref.get('removedRuntimeFiles',{})
+    removed=validate_removals(ROOT,ref)
     for name,row in ref['reviewedChanges'].items():
         assert sha(ROOT/name)==row['after'],('Audited source mutated',name)
         assert row['before']!=row['after'] and row['reason']
@@ -93,11 +92,7 @@ def main():
         if name not in removed:ref['newRuntimeFiles'][name]=sha(ROOT/name)
     for name,row in removed.items():
         assert name not in ref['reviewedChanges'] and name not in ref['newRuntimeFiles']
-        assert not (ROOT/name).exists() and row['reason'],('Reviewed removal differs',name)
         added_then_removed=row['before'] is None and row['beforeProjected'] is None
-        assert added_then_removed or (isinstance(row['before'],str) and isinstance(row['beforeProjected'],str) and len(row['before'])==len(row['beforeProjected'])==64),('Invalid removal preimage',name)
-        if added_then_removed:
-            assert name in baseline_additions(ROOT),('Removed addition lacks historical review',name)
         if args.baseline:
             if added_then_removed:
                 assert not (args.baseline/name).exists(),('Removed addition existed in baseline',name)
@@ -173,9 +168,8 @@ def main():
     for forbidden in ('.teleport(','.setCamera(','.addShake(','.stopShaking(','Math.random(','.addEffect('):
         assert forbidden not in tipsy,('Unreviewed Tipsy substitute',forbidden)
     assert not (ROOT/'runtime/RP/entity/player.entity.json').exists()
-    for file in ['kt_tipsy_diagnose','kt_molotov_diagnose']:
-        text=(ROOT/'runtime/BP/functions'/f'{file}.mcfunction').read_text()
-        assert 'scriptevent ' in text and all(not line.startswith(('give ','effect ','camera ','tp ')) for line in text.splitlines())
+    text=(ROOT/'runtime/BP/functions/kt_tipsy_diagnose.mcfunction').read_text()
+    assert 'scriptevent ' in text and all(not line.startswith(('give ','effect ','camera ','tp ')) for line in text.splitlines())
     pure=json.loads(subprocess.check_output(['node','tools/check_launch_rules.mjs'],cwd=ROOT,text=True))
     version=read(ROOT/'release.json')['version']
     report={'version':version,'baseline':ref['baselineCommit'],'javaSourceFilesVerified':verified,

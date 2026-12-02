@@ -1,3 +1,4 @@
+import {registerEntityLoad} from './entity-load.js';
 import {nativeStorageView} from './native-item-storage.js';
 import {externalVisual,isExternalVisual} from '../core/extension-content.js';
 import {nativeEmptyHandBlockUse} from './java-placement-router.js';
@@ -8,7 +9,7 @@ import {check} from '../core/util.js';
 import {isPlainIngredient} from '../core/inventory.js';
 import {makeStack,hand,canWrite,canInteract,placementTake,blockAt,requireBlockReach,commitStoredStateTransaction,plus,tell,air} from './transactions.js';
 import {installStatefulStorageRoutes,tickStorageVisuals} from './stateful-storage-router.js';
-import {storageHelpersByAnchor,syncStorageVisualPose} from './storage-visual-maintenance.js';
+import {storageHelpersByAnchor,syncStorageVisualPose,registerStorageVisualMaintenance} from './storage-visual-maintenance.js';
 const HELPER=NS+':bar_cabinet_bottle_visual',ANCHOR=NS+':bar_cabinet_anchor',store=nativeStorageView(new BarCabinetStore(world)),visuals=new Map();let cursor=0;
 export const barCabinetDiagnostics={placed:0,inserted:0,taken:0,recovered:0,spawned:0,orphans:0,duplicates:0,repairs:0,errors:[]};
 function error(e){barCabinetDiagnostics.errors.push(String(e));if(barCabinetDiagnostics.errors.length>16)barCabinetDiagnostics.errors.shift();}
@@ -46,7 +47,7 @@ export function installBarCabinetEvents(){
   },
   recover:({player,block,revision})=>recoverBarCabinet(player,block,{expectedRevision:revision})
  });
- world.afterEvents.entityLoad.subscribe(e=>{if(e.entity.isValid&&isExternalVisual(e.entity.typeId,HELPER)){visuals.set(e.entity.id,e.entity);system.run(()=>maintainBarCabinetVisual(e.entity));}});
- system.runInterval(tickBarCabinets,20);
+ registerEntityLoad(HELPER,entity=>{if(entity.isValid){visuals.set(entity.id,entity);system.run(()=>maintainBarCabinetVisual(entity));}},{externalVisuals:true});
+ registerStorageVisualMaintenance(tickBarCabinets);
 }
 export const BAR_CABINET_TEST={store,visuals,HELPER,ANCHOR};
