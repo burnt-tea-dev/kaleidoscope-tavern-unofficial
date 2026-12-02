@@ -68,8 +68,9 @@ def verify_native(verified_candidate=None):
             assert row['log_sha256'] == sha(R / 'saved-world-engine' / (row['phase'] + '.log'))
         assert evidence['world_files'] == restart['world_output_files'] == world_data_hashes(world)
         audit_candidate(world, receipt)
-        from family_update.stable_author_validation import bind_native as bind_stable_author
-        bind_stable_author(receipt, evidence)
+        if CONFIG.get('extension_stable_validation'):
+            from family_update.current_author_validation import bind_native as bind_current_author
+            bind_current_author(receipt, evidence)
         return evidence
     assert evidence['snapshot_source'] == str(R / 'production-snapshot'), 'Rehearsal used a different snapshot'
     assert evidence['fresh_stopped_backup'] and evidence['existing_world_loaded'] and evidence['saved_world_migration']
@@ -90,12 +91,11 @@ def verify_native(verified_candidate=None):
         assert states['ok'] and states['identity_spec']==report_ref(Path(CONFIG['identity_migration']))
         assert states['client'] is False and states['simulated_players'] is False and states['test_world_only'] is True
         assert [row['phase'] for row in states['runs']]==['first','restart'] and all(row['ok'] and row['complete_existing_position_states_retained'] and row['console_probe_passed'] for row in states['runs'])
-    from family_update.stable_author_validation import bind_native as bind_stable_author
-    bind_stable_author(receipt,evidence)
+    if CONFIG.get('extension_stable_validation'):
+        from family_update.current_author_validation import bind_native as bind_current_author
+        bind_current_author(receipt,evidence)
     from family_update.cookery_cache_validation import bind_native
     bind_native(receipt,evidence)
-    from family_update.explicit_hud_validation import bind_native as bind_explicit_hud
-    bind_explicit_hud(receipt,evidence)
     return evidence
 
 

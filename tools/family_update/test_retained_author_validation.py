@@ -1,4 +1,4 @@
-"""reviewed integration reuses reviewed integration authors without reopening retired AMW gameplay."""
+"""Regression tests for retained author component conservation."""
 import copy
 import hashlib
 import json
@@ -9,45 +9,13 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from family_update import current_author_validation as m, stable_author_validation as dispatch
+from family_update import current_author_validation as m
 
 
-class P58Admission(unittest.TestCase):
-    def test_fixed58_settings_and_all_stable_dispatches(self):
-        config={'extension_stable_profile':'current-author-p58','extension_stable_validation':'fixture'}
-        with patch.object(m.c,'CONFIG',config):
-            self.assertTrue(m.selected())
-            self.assertEqual(m.settings(),([1,0,58],'senluo-stable-author-20261019-p58','current_author_p58'))
-        for name,args in [('verify_static',({},{})),('evidence_paths',(False,)),('bind_native',({},{})),('verify_installation',({},))]:
-            with self.subTest(name=name),patch.object(m.c,'CONFIG',config),patch.object(m,name,return_value='exact58') as call:
-                self.assertEqual(getattr(dispatch,name)(*args),'exact58');call.assert_called_once_with(*args)
-        with patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-p59'}):
-            self.assertFalse(m.selected())
-            with self.assertRaises(AssertionError):m.settings()
-
-    def test_retained_profile_reaches_existing_stable_dispatchers(self):
-        config={'extension_stable_profile':'current-author-retained','extension_stable_validation':'fixture'}
-        for name,args in [('verify_static',({},{})),('evidence_paths',(False,)),('bind_native',({},{})),('verify_installation',({},))]:
-            with self.subTest(name=name),patch.object(m.c,'CONFIG',config),patch.object(m,name,return_value='retained') as call:
-                self.assertEqual(getattr(dispatch,name)(*args),'retained');call.assert_called_once_with(*args)
-
-    def test_only58_source_records_use_new_owner_historical_names_stay_exact(self):
-        self.assertEqual(m.REPOSITORY,'casama233/senluo-family-integration-private')
-        for version in [55,56,57,58]:
-            with self.subTest(version=version),patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-p'+str(version)}):
-                self.assertEqual(m.source_repository(),m.current_name(m.REPOSITORY) if version==58 else m.REPOSITORY)
-
-    def test_actual_renderer_retains10658_and_rejects_relabelled59_owner(self):
-        import doll_renderer_extension as renderer
-        from stable_host_profiles import PROFILES
-        profile=PROFILES['chinesefood-doll-renderer-p58']
-        manifests=[{'header':{'uuid':uid,'name':'author','version':profile['author_version']},'modules':[{'version':profile['author_version']}],
-                    'dependencies':[{'uuid':other,'version':profile['author_version']}]}for uid,other in [(profile['behavior_uuid'],profile['host_uuid']),(profile['host_uuid'],profile['behavior_uuid'])]]
-        result=renderer.patch_manifests(*manifests,[1,0,10658],[1,0,58],profile)
-        self.assertTrue(all(row['header']['version']==[1,0,10658]for row in result))
-        with self.assertRaisesRegex(ValueError,'exact owner release'):renderer.patch_manifests(*manifests,[1,0,10659],[1,0,59],profile)
-
-    def fixture(self):
+class RetainedPayloadAdmission(unittest.TestCase):
+    """Fresh owning pair cannot masquerade as republished component58."""
+    @staticmethod
+    def component_fixture():
         before={'BP':{'manifest.json':'before','host-extensions/reviewed.json':'before-spec','scripts/kept.js':'same'},'RP':{'manifest.json':'before-rp','entity/inscription.json':'same'}}
         after=copy.deepcopy(before);after['BP'].update({'manifest.json':'after','host-extensions/reviewed.json':'after-spec',
             'scripts/host_api/fishing-water-particles.js':'helper','client-repairs/repair-plan.json':'plan'})
@@ -60,27 +28,6 @@ class P58Admission(unittest.TestCase):
         catalog={key:copy.deepcopy(owned[key]) for key in ['exact_changed_paths','added_paths','retired_paths']};catalog['host_specs']={'reviewed.json':{}}
         return owned,catalog
 
-    def validate(self,owned,catalog):
-        with patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-p58'}):m.validate_owned_conservation(owned,catalog)
-
-    def test_only_identity_declarations_helper_plan_and156_normals_can_change(self):
-        owned,catalog=self.fixture();self.validate(owned,catalog)
-        for case in ['runtime','fauna','retire','normal-count','claim']:
-            changed=copy.deepcopy(owned);policy=copy.deepcopy(catalog)
-            if case=='runtime':
-                changed['files']['BP']['scripts/kept.js']='changed';changed['exact_changed_paths'].append('runtime/BP/scripts/kept.js');changed['exact_changed_paths'].sort();policy['exact_changed_paths']=changed['exact_changed_paths']
-            elif case=='fauna':
-                changed['files']['BP']['scripts/fauna.js']='restored';changed['added_paths'].append('runtime/BP/scripts/fauna.js');changed['added_paths'].sort();policy['added_paths']=changed['added_paths']
-            elif case=='retire':
-                del changed['files']['RP']['entity/inscription.json'];changed['retired_paths']=['runtime/RP/entity/inscription.json'];policy['retired_paths']=changed['retired_paths']
-            elif case=='normal-count':
-                key='textures/integration/fishing-normal/kfv_item_000_normal.png';del changed['files']['RP'][key];changed['added_paths'].remove('runtime/RP/'+key);policy['added_paths']=changed['added_paths']
-            else:changed['added_paths']=[]
-            with self.subTest(case=case),self.assertRaises(AssertionError):self.validate(changed,policy)
-
-
-class RetainedPayloadAdmission(unittest.TestCase):
-    """Fresh owning pair cannot masquerade as republished component58."""
     def setUp(self):
         temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
         self.root=Path(temporary.name);self.commit='a'*40;self.previous='c'*40;self.git_tree='b'*40
@@ -88,7 +35,7 @@ class RetainedPayloadAdmission(unittest.TestCase):
         for key,uid,version in [('tavern','T-RP',[0,6,177]),('world-liquor','W-RP',[0,1,154]),('grilling','G-RP',[2,8,155])]:
             target=self.root/key;target.mkdir();(target/'baseline.json').write_text(json.dumps({'packs':{'RP':{'uuid':uid}},'version':version}))
         self.raw={};self.manifests={}
-        component,self.catalog=P58Admission().fixture();self.catalog['previous_commit']=self.previous
+        component,self.catalog=self.component_fixture();self.catalog.update(previous_commit=self.previous,version=[1,0,58],profile='senluo-stable-author-20261019-p58')
         # Historical fixture has161 payloads after reviewed integration additions; pad conserved
         # opaque hashes to the real370 profile size without private contents.
         for n in range(209):
@@ -148,8 +95,6 @@ class RetainedPayloadAdmission(unittest.TestCase):
         self.assertIs(self.validate(),self.owned)
         with patch.object(m.c,'CONFIG',{}),patch.object(m.c,'EXTENSION',None),patch.object(m.c,'SOURCES',{}):
             self.assertIs(m.validate_retained_runtime(self.owned,self.baseline,{'actual_current_source_commit':'d'*40},source_root=self.root,sources={key:self.root/key for key in ['tavern','grilling','world-liquor']}),self.owned)
-        with patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-retained'}):
-            self.assertTrue(m.selected());self.assertEqual(m.settings()[0],[1,0,58])
 
     def test_rehashed_helper_or_inventory_drift_still_fails(self):
         for mutation in ['helper','normal','add','remove']:

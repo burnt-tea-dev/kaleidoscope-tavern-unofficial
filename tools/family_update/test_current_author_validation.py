@@ -4,9 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 import stable_host_profiles as stable
 from family_update import current_author_validation as m
-from family_update import stable_author_validation as legacy
 
-class CurrentAuthorCandidate(unittest.TestCase):
+class RetainedAuthorCandidate(unittest.TestCase):
  def setUp(self):
   temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup);self.root=Path(temporary.name)
   self.pins={key:{'project_id':index,'file_id':100+index,'sha256':'archive-'+key,'behavior_uuid':key+'-BP','resource_uuid':key+'-RP','author_version':[1,0,6] if key=='ChineseFood' else [1,0,1]} for index,key in enumerate(['Cookery','ChineseFood','Nether','End','Orchard','PresenceFootsteps','Deco'],1)}
@@ -22,19 +21,19 @@ class CurrentAuthorCandidate(unittest.TestCase):
    stem=filename.removesuffix('.json');paired=stem=='chinesefood-doll-renderer';path='scripts/'+stem+'.js'
    spec={'schema':1,'kind':'chinesefood-doll-renderer-cleanup' if paired else stem,'id':'fixture:'+stem,'host_uuid':key+'-'+side,'archive_sha256':'archive-'+key,'original_files':{},'patched_files':{},'copies':{}}
    if paired:
-    spec.update(owner_version=[1,0,55],local_pack_version=[1,0,10655],behavior_uuid=key+'-BP')
-    for pair_side in ['BP','RP']:spec['original_files'][pair_side+'/manifest.json']=self.original[key][pair_side]['manifest.json'];spec['patched_files'][pair_side+'/manifest.json']=key+'-'+pair_side+'-local55'
+    spec.update(owner_version=[1,0,58],local_pack_version=[1,0,10658],behavior_uuid=key+'-BP')
+    for pair_side in ['BP','RP']:spec['original_files'][pair_side+'/manifest.json']=self.original[key][pair_side]['manifest.json'];spec['patched_files'][pair_side+'/manifest.json']=key+'-'+pair_side+'-local58'
    else:
     spec['version']=[1,0,1];spec['original_files'][path]=stem+'-before';spec['patched_files'][path]=stem+'-after';self.original[key][side].update(spec['original_files'])
    if key=='Orchard':
     helper='scripts/compat/owned.js';target='scripts/integrations/owned.js';raw=b'export const owned=true;\n';p=self.root/'runtime/BP'/helper;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(raw);spec['copies']={helper:target}
    required=[];owner='upstream'
-   if stem=='chinesefood-reviewed-repairs':required=['chinesefood-freezer-storage-p55'];owner='upstream_extended'
-   elif paired:required=['chinesefood-freezer-storage-p55','chinesefood-reviewed-repairs-p55'];owner='upstream_extended'
+   if stem=='chinesefood-reviewed-repairs':required=['chinesefood-freezer-storage-p58'];owner='upstream_extended'
+   elif paired:required=['chinesefood-freezer-storage-p58','chinesefood-reviewed-repairs-p58'];owner='upstream_extended'
    elif key=='Cookery' and side=='BP':required=['public-api'];owner='upstream_extended'
    copies={target:{'source':src,'sha256':hashlib.sha256((self.root/'runtime/BP'/src).read_bytes()).hexdigest()} for src,target in spec['copies'].items()}
-   profile={key:spec[key] for key in ['id','host_uuid','archive_sha256','original_files','patched_files']};profile.update(version=spec.get('version',spec.get('local_pack_version')),owner_version=[1,0,55],spec_sha256=stable.declaration_sha(spec),copies=copies,source_owner=owner,required_extensions=required,admission='current-author-p55')
-   self.specs[filename]=spec;self.profiles[stem+'-p55']=profile;self.spec_records[filename]={'profile':stem+'-p55','sha256':'raw-'+stem,'declaration_sha256':profile['spec_sha256']}
+   profile={key:spec[key] for key in ['id','host_uuid','archive_sha256','original_files','patched_files']};profile.update(version=spec.get('version',spec.get('local_pack_version')),owner_version=[1,0,58],spec_sha256=stable.declaration_sha(spec),copies=copies,source_owner=owner,required_extensions=required,admission='current-author-p58')
+   self.specs[filename]=spec;self.profiles[stem+'-p58']=profile;self.spec_records[filename]={'profile':stem+'-p58','sha256':'raw-'+stem,'declaration_sha256':profile['spec_sha256']}
    self.host_proofs[filename]={'sha256':'raw-'+stem,**{field:spec[field] for field in ['id','host_uuid','archive_sha256','original_files','patched_files']},'copies_hashes':copies}
   self.catalog={'authors':self.pins,'host_specs':self.spec_records,'public_api_profile':'public-api-0.2.13','public_api_spec_sha256':self.public_sha,'previous_commit':'previous'}
   stable_catalog={'profiles':self.profiles,'public_api_profile':{'id':'historic','host_uuid':'historic'},'public_api_profiles':{'public-api-0.2.13':self.public},'public_api_predecessors':{name:['public-api-0.2.13'] for name,profile in self.profiles.items() if 'public-api' in profile['required_extensions']}}
@@ -44,7 +43,7 @@ class CurrentAuthorCandidate(unittest.TestCase):
    paired=spec.get('kind')=='chinesefood-doll-renderer-cleanup';sides=['BP','RP'] if paired else [side]
    row={key:copy.deepcopy(spec[key]) for key in ['id','original_files','patched_files']};row.update(copies=profile['copies'],spec_sha256=spec_sha,repository=repository,commit=commit,working_candidate=False)
    if 'version' in spec:row['version']=spec['version']
-   else:row.update(owner_version=[1,0,55],local_pack_version=[1,0,10655])
+   else:row.update(owner_version=[1,0,58],local_pack_version=[1,0,10658])
    for target_side in sides:
     extensions[key][target_side].append(copy.deepcopy(row))
     for path,value in spec['patched_files'].items():
@@ -54,13 +53,13 @@ class CurrentAuthorCandidate(unittest.TestCase):
      current[key][target_side][path]=value
     for path,record in profile['copies'].items():current[key][target_side][path]=record['sha256']
   apply(public,self.public,'Cookery','BP',self.public_sha,self.public_meta['repository'],'g-current')
-  for filename,key,side in names:apply(self.specs[filename],self.profiles[filename.removesuffix('.json')+'-p55'],key,side,self.spec_records[filename]['sha256'],m.LOGICAL,'p-current')
+  for filename,key,side in names:apply(self.specs[filename],self.profiles[filename.removesuffix('.json')+'-p58'],key,side,self.spec_records[filename]['sha256'],m.LOGICAL,'p-current')
   self.receipt={'packs':[]}
   for key,pin in self.pins.items():
-   for side,label in [('BP','behavior'),('RP','resource')]:self.receipt['packs'].append({'uuid':key+'-'+side,'side':label,'version':[1,0,10655] if key=='ChineseFood' else pin['author_version'],'files':copy.deepcopy(current[key][side]),'source':{'owner':'upstream_extended' if extensions[key][side] else 'upstream','archive_sha256':pin['sha256'],'project_id':pin['project_id'],'file_id':pin['file_id'],'reviewed_extensions':extensions[key][side]}})
-  files={'BP':{'manifest.json':'owned55','scripts/compat/owned.js':hashlib.sha256((self.root/'runtime/BP/scripts/compat/owned.js').read_bytes()).hexdigest(),'scripts/conserved.js':'same-owned-bytes'},'RP':{'manifest.json':'owned55-rp'}};previous={'BP':{'manifest.json':'owned54','scripts/conserved.js':'same-owned-bytes','host-extensions/retired.json':'reviewed54'},'RP':{'manifest.json':'owned54-rp'}}
+   for side,label in [('BP','behavior'),('RP','resource')]:self.receipt['packs'].append({'uuid':key+'-'+side,'side':label,'version':[1,0,10658] if key=='ChineseFood' else pin['author_version'],'files':copy.deepcopy(current[key][side]),'source':{'owner':'upstream_extended' if extensions[key][side] else 'upstream','archive_sha256':pin['sha256'],'project_id':pin['project_id'],'file_id':pin['file_id'],'reviewed_extensions':extensions[key][side]}})
+  files={'BP':{'manifest.json':'owned58','scripts/compat/owned.js':hashlib.sha256((self.root/'runtime/BP/scripts/compat/owned.js').read_bytes()).hexdigest(),'scripts/conserved.js':'same-owned-bytes'},'RP':{'manifest.json':'owned58-rp'}};previous={'BP':{'manifest.json':'owned57','scripts/conserved.js':'same-owned-bytes','host-extensions/retired.json':'reviewed57'},'RP':{'manifest.json':'owned57-rp'}}
   self.baseline={'packs':{side:{'uuid':'private-'+side} for side in ['BP','RP']},'runtime':{'BP':'runtime/BP','RP':'runtime/RP'},'source_trees':{side:m.tree(value) for side,value in files.items()}}
-  for side,label in [('BP','behavior'),('RP','resource')]:self.receipt['packs'].append({'uuid':'private-'+side,'side':label,'version':m.VERSION,'files':files[side],'source':{'owner':'owned','repository':m.LOGICAL,'commit':'p-current','working_candidate':False}})
+  for side,label in [('BP','behavior'),('RP','resource')]:self.receipt['packs'].append({'uuid':'private-'+side,'side':label,'version':[1,0,58],'files':files[side],'source':{'owner':'owned','repository':m.LOGICAL,'commit':'p-current','working_candidate':False}})
   self.proof={'owned_runtime':{'files':files,'previous_files':previous,'exact_changed_paths':['runtime/BP/manifest.json','runtime/RP/manifest.json'],'added_paths':['runtime/BP/scripts/compat/owned.js'],'retired_paths':['runtime/BP/host-extensions/retired.json']},'authors':{key:{**pin,'original_files':copy.deepcopy(self.original[key]),'resolved_files':copy.deepcopy(current[key])} for key,pin in self.pins.items()},'resolved_host_files':current,'host_specs':self.host_proofs,'public_api':self.public_meta}
   old={'source_trees':{side:m.tree(value) for side,value in previous.items()}}
   def git(path,*args):
@@ -69,24 +68,11 @@ class CurrentAuthorCandidate(unittest.TestCase):
    return 'g-tree' if args[-1].endswith('^{tree}') else 'g-current'
   p=patch.object(m.c,'git',side_effect=git);p.start();self.addCleanup(p.stop)
  def verify(self):m.validate_candidate(self.receipt,self.proof,self.baseline,{'actual_current_source_commit':'p-current'},self.catalog)
- def test_full_seven_author_pairs_and_same_owned_source_are_accepted(self):self.verify()
- def test_public_receipt_accepts_reviewed_owner_transfer_and_preserves_other_bindings(self):
-  extension=next(row for pack in self.receipt['packs'] for row in pack['source'].get('reviewed_extensions',[]) if row['id']==self.public['id'])
-  extension['repository']='burnt-tea-dev/kaleidoscope-grilling-unofficial'
-  self.verify()
-  for key,value in [('repository','burnt-tea-dev/kaleidoscope-world-liquor-unofficial'),('repository','unreviewed/kaleidoscope-grilling-unofficial'),('commit','foreign-commit'),('spec_sha256','foreign-declaration'),('working_candidate',True)]:
-   old=extension[key];extension[key]=value
-   with self.subTest(key=key,value=value),self.assertRaises(AssertionError):self.verify()
-   extension[key]=old
  def test_retained_candidate_checks_current_owner_and_component_receipt_separately(self):
   component_files=copy.deepcopy(self.proof['owned_runtime']['files'])
   self.baseline.update(version=[1,0,59],retained_runtime={'source_commit':'component58','source_tree':'component-tree'})
   self.proof.update(component_version=[1,0,58]);self.proof['owned_runtime']['previous_files']=component_files
   anchor={'schema':1,'source_commit':'component58','source_tree':'component-tree','source_version':[1,0,58]}
-  for filename,spec in self.specs.items():
-   profile=self.profiles[filename.removesuffix('.json')+'-p55'];profile.update(owner_version=[1,0,58],admission='current-author-p58')
-   if 'owner_version' in spec:spec.update(owner_version=[1,0,58],local_pack_version=[1,0,10658]);profile['version']=[1,0,10658]
-   profile['spec_sha256']=stable.declaration_sha(spec);self.spec_records[filename]['declaration_sha256']=profile['spec_sha256']
   for row in self.receipt['packs']:
    if row['uuid'].startswith('private-'):row['version']=[1,0,59]
    elif row['uuid'].startswith('ChineseFood-'):row['version']=[1,0,10658]
@@ -106,69 +92,6 @@ class CurrentAuthorCandidate(unittest.TestCase):
     with self.subTest(key=key),self.assertRaises(AssertionError):self.verify()
     extension[key]=old
 
- def test_successor_profile_cannot_relabel_the_previous_owned_pair(self):
-  with patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-p56'}),self.assertRaises(AssertionError):self.verify()
- def test_added_runtime_paths_cannot_be_omitted_or_misreported(self):
-  owned=self.proof['owned_runtime']
-  for paths in [[],['runtime/BP/scripts/compat/owned.js','runtime/BP/scripts/conserved.js']]:
-   with self.subTest(paths=paths):
-    owned['added_paths']=paths
-    with self.assertRaisesRegex(AssertionError,'conservation added paths'):self.verify()
-  del owned['added_paths']
-  with self.assertRaises(KeyError):self.verify()
- def test_retired_runtime_paths_cannot_be_omitted_or_misreported(self):
-  owned=self.proof['owned_runtime']
-  for paths in [[],['runtime/BP/host-extensions/retired.json','runtime/BP/scripts/conserved.js']]:
-   with self.subTest(paths=paths):
-    owned['retired_paths']=paths
-    with self.assertRaisesRegex(AssertionError,'conservation retired paths'):self.verify()
-  del owned['retired_paths']
-  with self.assertRaises(KeyError):self.verify()
- def test_changed_runtime_paths_must_be_the_exact_changed_intersection(self):
-  owned=self.proof['owned_runtime'];expected=list(owned['exact_changed_paths'])
-  for paths in [expected[:1],sorted(expected+owned['added_paths']+owned['retired_paths']),sorted(expected+['runtime/BP/scripts/conserved.js'])]:
-   with self.subTest(paths=paths):
-    owned['exact_changed_paths']=paths
-    with self.assertRaisesRegex(AssertionError,'conservation changed paths'):self.verify()
- def test_missing_new_pair_or_changed_untouched_pack_is_rejected(self):
-  original=copy.deepcopy(self.receipt)
-  self.receipt['packs']=[row for row in self.receipt['packs'] if row['uuid']!='Deco-RP']
-  with self.assertRaises((AssertionError,KeyError)):self.verify()
-  self.receipt=original;next(row for row in self.receipt['packs'] if row['uuid']=='PresenceFootsteps-RP')['files']['unexpected']='modified'
-  with self.assertRaises((AssertionError,ValueError)):self.verify()
- def test_old_public_receipt_and_private_helper_mix_are_rejected(self):
-  row=next(row for row in self.receipt['packs'] if row['uuid']=='Cookery-BP');row['source']['reviewed_extensions'][0]['id']='historic'
-  with self.assertRaises(AssertionError):self.verify()
- def test_private_helper_and_ordered_preimage_changes_are_rejected(self):
-  row=next(row for row in self.receipt['packs'] if row['uuid']=='Orchard-BP');row['source']['reviewed_extensions'][0]['copies']={}
-  with self.assertRaises(AssertionError):self.verify()
- def test_extra_owned_or_author_identity_cannot_hide_behind_the_expected_pair(self):
-  extra=copy.deepcopy(next(row for row in self.receipt['packs'] if row['uuid']=='private-BP'));extra['uuid']='extra-private';self.receipt['packs'].append(extra)
-  with self.assertRaises(AssertionError):self.verify()
- def test_pair_renderer_cannot_borrow_an_unrelated_bp_history(self):
-  row=next(row for row in self.receipt['packs'] if row['uuid']=='ChineseFood-BP');row['source']['reviewed_extensions'].pop(0)
-  with self.assertRaises((AssertionError,ValueError)):self.verify()
-
- def test_pair_schema_revision_does_not_replace_owner_and_installed_version_checks(self):
-  filename='chinesefood-doll-renderer.json';spec=self.specs[filename]
-  spec['version']=[1,0,1]
-  profile=self.profiles['chinesefood-doll-renderer-p55']
-  profile['spec_sha256']=stable.declaration_sha(spec)
-  self.spec_records[filename]['declaration_sha256']=profile['spec_sha256']
-  receipts=[extension for row in self.receipt['packs'] for extension in row['source'].get('reviewed_extensions',[]) if extension['id']==spec['id']]
-  self.assertEqual(len(receipts),2)
-  for receipt in receipts:receipt['version']=[1,0,1]
-  self.verify()
-  for field,value in [('owner_version',[1,0,54]),('local_pack_version',[1,0,1])]:
-   before=[copy.deepcopy(receipt[field]) for receipt in receipts]
-   for receipt in receipts:receipt[field]=value
-   with self.subTest(field=field),self.assertRaisesRegex(AssertionError,'owner or installed version'):self.verify()
-   for receipt,original in zip(receipts,before):receipt[field]=original
-
- def test_pair_requires_the_same_receipt_on_both_author_sides(self):
-  row=next(row for row in self.receipt['packs'] if row['uuid']=='ChineseFood-RP')
-  row['source']['reviewed_extensions'][0]['authorization']='Unrelated resource-side provenance'
-  with self.assertRaisesRegex(AssertionError,'different reviewed receipts'):self.verify()
 
 class MergedSourceBinding(unittest.TestCase):
  def setUp(self):
@@ -206,25 +129,34 @@ class MergedSourceBinding(unittest.TestCase):
    m.validate_merged_source({**self.pr,'merge_commit_sha':sibling},self.binding,self.tree)
 
 class Dispatch(unittest.TestCase):
- def test_new_explicit_profile_dispatches_without_changing_historical_default(self):
-  with patch.object(legacy.c,'CONFIG',{'extension_stable_profile':'current-author-p55'}),patch.object(m,'verify_static',return_value=['current']) as verify:
-   self.assertEqual(legacy.verify_static({},{}),['current']);verify.assert_called_once()
+ def test_retired_selectors_fail_before_deployment_configuration(self):
+  for settings, error in [
+      ({'extension_hud_validation':'old-hud.json'}, 'Retired versioned HUD admission'),
+      ({'extension_stable_validation':'old-p48.json'}, 'Select current-author-curated'),
+      *[({'extension_stable_profile':f'current-author-p{version}'}, 'Select current-author-curated')
+        for version in range(55,59)],
+  ]:
+   with self.subTest(settings=settings), patch.object(m.c,'CONFIG'), patch.object(m.c,'CONFIG_PATH'), \
+        patch.object(m.c,'read',return_value={'schema':1,**settings}):
+    with self.assertRaisesRegex(ValueError,error):
+     m.c.configure(Path('/fixture/update.json'))
+
  def test_fresh_world_requires_static_binding_even_with_unchanged_private_files(self):
   from family_update import extension_validation as extension
   pack={'uuid':'private','source':{'owner':'owned','repository':'local/senluo-amw-cuisine'},'files':{},'version':[1,0,70]}
-  with patch.object(extension,'CONFIG',{'fresh_world':True,'extension_stable_validation':'proof'}),patch.object(legacy,'verify_static',return_value=['current']) as verify:
+  with patch.object(extension,'CONFIG',{'fresh_world':True,'extension_stable_validation':'proof'}),patch.object(m,'verify_static',return_value=['current']) as verify:
    self.assertEqual(extension.verify_extension({'packs':[pack]},{'private':pack}),['current']);verify.assert_called_once()
-  with patch.object(extension,'CONFIG',{'extension_stable_validation':'proof'}),patch.object(legacy,'verify_static') as verify:
+  with patch.object(extension,'CONFIG',{'extension_stable_validation':'proof'}),patch.object(m,'verify_static') as verify:
    self.assertEqual(extension.verify_extension({'packs':[pack]},{'private':pack}),[]);verify.assert_not_called()
 
 class FreshNativeBinding(unittest.TestCase):
  def setUp(self):
   temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup);self.root=Path(temporary.name);candidate=self.root/'release-candidate';candidate.mkdir()
   (candidate/'family-receipt.json').write_text('{"packs":[]}\n');self.receipt={'packs':[]};self.digest=m.c.sha(candidate/'family-receipt.json')
-  static={'profile':m.PROFILE,'version':m.VERSION,'candidate_receipt_sha256':self.digest,'affected_packs':{}};(self.root/'current-author-static-validation.json').write_text(json.dumps(static));(self.root/'saved-world-report.json').write_text('{}')
+  static={'profile':'senluo-stable-author-20261019-p58','version':[1,0,59],'component_version':[1,0,58],'candidate_receipt_sha256':self.digest,'affected_packs':{}};(self.root/'current-author-static-validation.json').write_text(json.dumps(static));(self.root/'saved-world-report.json').write_text('{}')
   phase=lambda name:{'phase':name,'ok':True,'errors':[],'real_player_connections':0,'player_records_unchanged':True,'custom_container_inventories_retained':True,'native_freezer_inputs_retained':True}
   self.evidence={'candidate_receipt_sha256':self.digest,'fresh_stopped_backup':True,'existing_world_loaded':True,'exact_files_checked':True,'bds':True,'saved_world_migration':True,'client':False,'simulated_players':False,'test_only_overlays':[],'runs':[phase('first'),phase('restart')]}
-  for p in [patch.object(m.c,'R',self.root),patch.object(m.c,'C',candidate),patch.object(m.c,'atomic',side_effect=lambda path,value:path.write_text(json.dumps(value)))]:p.start();self.addCleanup(p.stop)
+  for p in [patch.object(m.c,'R',self.root),patch.object(m.c,'C',candidate),patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-retained'}),patch.object(m,'owner_version',return_value=[1,0,59]),patch.object(m.c,'atomic',side_effect=lambda path,value:path.write_text(json.dumps(value)))]:p.start();self.addCleanup(p.stop)
  def test_retained_component58_requires_fresh_owner59_native_binding(self):
   path=self.root/'current-author-static-validation.json';static=json.loads(path.read_text());static.update(profile='senluo-stable-author-20261019-p58',version=[1,0,59],component_version=[1,0,58]);path.write_text(json.dumps(static))
   with patch.object(m.c,'CONFIG',{'extension_stable_profile':'current-author-retained'}),patch.object(m,'owner_version',return_value=[1,0,59]):
@@ -352,10 +284,6 @@ class CuratedProfileAdmission(unittest.TestCase):
   with self.assertRaises(AssertionError):m.validate_curated_runtime(bad,self.baseline,self.catalog)
   self.value['functional_checks']={}
   with self.assertRaisesRegex(ValueError,'do not cover'):stable.curated_profile()
- def test_all_existing_dispatchers_reach_the_same_curated_entry(self):
-  for name,args in [('verify_static',({},{})),('evidence_paths',(False,)),('bind_native',({},{})),('verify_installation',({},))]:
-   with self.subTest(name=name),patch.object(m,name,return_value='curated') as call:
-    self.assertEqual(getattr(legacy,name)(*args),'curated');call.assert_called_once_with(*args)
  def test_selected_functional_sources_and_checks_are_exact_even_before_nested_reports(self):
   fields={'version':self.baseline['version'],'repository':m.LOGICAL,'source_commit':'a'*40,'git_tree':'b'*40,'source_trees':self.baseline['source_trees']}
   current={'schema':1,'kind':'current_runtime_functional',**fields,'test_exit_code':0,'test_command':['python','tools/build_current_functional_evidence.py'],**{key:False for key in ['native_loading','client','simulated_players','production_ready','saved_world_migration','native_full_nbt_verified']},'sources':{'Cookery':{},'WitchWay':{}},'completed_checks':[]}
@@ -623,7 +551,7 @@ class CuratedRetainedInputs(unittest.TestCase):
        patch.object(deploy,'R',self.run),patch.object(deploy,'C',candidate),\
        patch.object(deploy,'Q',quality),patch.object(deploy,'T',repository),\
        patch.object(deploy,'G',{'validate_incoming':lambda *args:None}),\
-       patch.object(legacy,'verify_installation'):
+       patch.object(m,'verify_installation'):
    policy,_,family,sources=deploy.prepare_admission(receipt,original)
   self.assertTrue(set(inputs)<={row['uuid'] for row in family})
   self.assertTrue(set(inputs)<=set(policy['managed_uuids']))

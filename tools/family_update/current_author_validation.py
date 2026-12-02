@@ -16,12 +16,9 @@ from family_update.repository_identity import current_name,verify_record,verify_
 from stable_host_profiles import CATALOG,PROFILES,CURATED,CURATED_KEY,curated_profile,match_stable_profile,public_profiles,receipt as profile_receipt,validate_stable_source
 from paired_host_extension import DATA_REPAIRS,PAIRED_KINDS,validate_pair_receipt
 
-VERSION=[1,0,55]
 REPOSITORY='casama233/senluo-family-integration-private'
 REPOSITORY_ID=1406868911
 LOGICAL='local/senluo-amw-cuisine'
-PROFILE='senluo-stable-author-20261018-p55'
-CATALOG_KEY='current_author_p55'
 CHECKS={'current-source-api','native-freezer-performance.json','saturation-scheduling-functional.json','hud-coexistence-functional.json','ribbits-startup-functional.json','ribbits-fp-decode-functional.json'}
 CURRENT_DOMAINS={
  'cookery-station-performance':{'runtime/BP/host-extensions/cookery-station-performance.json','runtime/BP/scripts/host_api/cookery-station-performance.js'},
@@ -34,7 +31,7 @@ def functional_selected(baseline=None):
     return baseline.get('retained_runtime',{}).get('kind')=='current-functional'
 
 def selected():
-    return c.CONFIG.get('extension_stable_profile') in ('current-author-p55','current-author-p56','current-author-p57','current-author-p58','current-author-retained',CURATED)
+    return c.CONFIG.get('extension_stable_profile') in c.CURRENT_AUTHOR_PROFILES
 
 def curated_selected():
     return c.CONFIG.get('extension_stable_profile')==CURATED
@@ -49,17 +46,11 @@ def functional_contract():
     return current_selection()['functional_contract']['path'] if curated_selected() else CURRENT_CONTRACT
 
 def settings():
-    selected_profile=c.CONFIG.get('extension_stable_profile')
     if curated_selected():
         selection=current_selection()
         return selection['version'],selection['profile'],CURATED_KEY
-    if selected_profile in ('current-author-p58','current-author-retained'):
-        return [1,0,58], 'senluo-stable-author-20261019-p58', 'current_author_p58'
-    if selected_profile in ('current-author-p56','current-author-p57'):
-        release={'current-author-p56':56,'current-author-p57':57}[selected_profile]
-        return [1,0,release], 'senluo-stable-author-20261018-p'+str(release), 'current_author_p'+str(release)
-    assert selected_profile in (None,'current-author-p55'),'Unsupported current author profile'
-    return VERSION, PROFILE, CATALOG_KEY
+    assert retained_selected(), 'Select current-author-curated or current-author-retained'
+    return [1,0,58], 'senluo-stable-author-20261019-p58', 'current_author_p58'
 
 def retained_selected():
     return c.CONFIG.get('extension_stable_profile')=='current-author-retained'
@@ -856,18 +847,6 @@ def validate_owned_conservation(owned,catalog,version=None):
                 path=Path(value)
                 assert len(path.parts)>=3 and path.parts[:2] in [('runtime','BP'),('runtime','RP')] and '..' not in path.parts and path.as_posix()==value and '\\' not in value
         return
-    if VERSION==[1,0,57]:
-        def reviewed_paths(key):
-            paths=catalog[key]
-            assert isinstance(paths,list) and all(isinstance(path,str) for path in paths),'reviewed integration conservation catalog paths must be a list'
-            assert paths==sorted(set(paths)),'reviewed integration conservation catalog paths must be sorted and unique'
-            for value in paths:
-                path=Path(value)
-                assert len(path.parts)>=3 and path.parts[:2] in [('runtime','BP'),('runtime','RP')] and '..' not in path.parts and path.as_posix()==value,'Unsafe reviewed integration conservation catalog path'
-            return paths
-        assert catalog['added_paths']==added==[],'reviewed integration cannot add unreviewed runtime content'
-        assert retired==reviewed_paths('retired_paths') and retired,'reviewed integration retired content differs from the exact reviewed scope'
-        assert changed==reviewed_paths('exact_changed_paths'),'reviewed integration changed content differs from the exact reviewed scope'
     if VERSION==[1,0,58]:
         for key,actual in [('exact_changed_paths',changed),('added_paths',added),('retired_paths',retired)]:
             expected=catalog[key]
@@ -947,7 +926,7 @@ def validate_candidate(receipt,proof,baseline,binding,catalog):
         validate_retained_runtime(proof['owned_runtime'],baseline,binding)
         VERSION=baseline['version']
     selection=current_selection() if curated_selected() else None
-    variant=None if selection else {55:[1,0,10655],56:[1,0,10656],57:[1,0,10657],58:[1,0,10658]}[component_version[-1]]
+    variant=None if selection else [1,0,10658]
     rows={row['uuid']:row for row in receipt['packs']};assert len(rows)==len(receipt['packs'])
     assert {row['uuid'] for row in rows.values() if row['source'].get('repository')==LOGICAL}=={p['uuid'] for p in baseline['packs'].values()},'Current private pair inventory differs'
     owned=proof['owned_runtime'];assert set(owned['files'])=={'BP','RP'}
