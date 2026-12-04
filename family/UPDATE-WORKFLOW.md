@@ -14,7 +14,7 @@ BDS 與保存驗證共用同一次演練；不另建新世界再跑相同循環�
 
 ## 本機修復候選部署至 staging（2026-11-11）
 
-擁有者已授權頻繁部署直接審閱、正常生成的本機完整候選，以便 Dot 做少量具體玩家體驗觀察。不必等遠端交付／CI；此部署入口不附加 CI、fixture、Native、模擬玩家或 saved-world 演練。只經正常停服、完整備份、安裝、開服及精確讀回。來源修改的必要檢查仍依目前擁有者規則執行。正式服仍使用原本穩定發布路徑；此入口不產生正式准入，不新增 Dot 操作或批准流程。
+擁有者已授權頻繁部署直接審閱、正常生成的本機完整候選，以便 Dot 做少量具體玩家體驗觀察。不必等遠端交付／CI；此部署入口不附加 CI、fixture、Native、模擬玩家或 saved-world 演練。流程依序正常停服、按下方規則處理備份、安裝、開服及精確讀回。來源修改的必要檢查仍依目前擁有者規則執行。正式服仍使用原本穩定發布路徑；此入口不產生正式准入，不新增 Dot 操作或批准流程。
 
 使用 `staging-repair`，不使用一般 `prepare/deploy/update`，也不複製私有部署腳本：
 
@@ -30,7 +30,8 @@ BDS 與保存驗證共用同一次演練；不另建新世界再跑相同循環�
   "candidate_dir": "/local/generated/release-candidate",
   "source_batch": "/local/generated/source-batch.json",
   "review_file": "/local/staging-source-review.json",
-  "retire_uuids": []
+  "retire_uuids": [],
+  "skip_world_backup": false
 }
 ```
 
@@ -65,13 +66,15 @@ server 名稱必須以 `-staging` 結尾，並與授權完全一致。LIVE refer
 
 先執行不帶 `--execute` 的命令取得 `review_input`；root 完成直接來源及生成輸入審閱後，將該物件原樣存為 review_file。schema 2 綁定原生成 batch、完整候選、config、授權、LIVE reference、API adapter 及實際 staging 部署工具 bytes。取得審閱資料和安裝前都核對本輪指定生成輸入、候選檔案本身及其選包清單。安裝以審閱好的指定包套入停服後最近讀到的實裝與選包。來源 commit 與 tree 保留生成來歷，owned receipt 的 repository 與 commit 仍須符合該歷史提交。工作區 HEAD 前進、未提交差異及無關檔案不會改變已固定的生成包，因此不再使審閱失效；需要採用後續源修時，須正常生成並重新審閱新輸入。staging 不載入只供生成／正式准入使用的 private host catalog。不要求來源已合入遠端。快照本身不是審閱，本機部署工具修改仍須直接審閱，不能假裝遠端交付已完成。舊 schema 1 審閱不自動轉換；舊 run 保持原樣，新批次使用同版產生端與安裝工具重新取得審閱。
 
-部署沿同一 maintenance lock/lease，要求零玩家，按實際完整世界備份與新增包副本留足 2 GiB 餘量。正常 stop 後用 `world_backup.capture/adopt` 完整備份並只輪替同一世界的舊備份；寫入前再讀現場，將實際被替換或退役的舊包及要改動的選包清單原件保留在 `package-rollback`。只寫入本輪指定的包及選包變更，開服前直接比對其餘世界 bytes。正常 start 後核對實際套用的完整選包、版本、順序、properties／引擎與 API 狀態。部署結果的 `exact_applied_files_and_refs` 記錄這次核對，`exact_candidate_files_and_refs` 記錄實裝是否也與原候選完全相等。
+部署沿用同一把維護鎖與同一份維護紀錄，要求零玩家，並按實際所需的備份和包副本另留 2 GiB 餘量。正常停服後預設用 `world_backup.capture/adopt` 建立完整世界備份，再輪替同一世界的舊備份。測試服只替換包且 `retire_uuids` 為空時，可在 `staging_repair` 設定內填入 `"skip_world_backup": true`，保留既有的完整備份。正式服每次實際部署前都必須建立完整世界備份。
 
-結果為 `staging-repair-result.json` 的 `state=staging_deployed_running`，固定保留 local=true、remote_delivery=false、ci=false、client=false、java_parity=false。這表示部署成功，不表示 Java 或 client 體驗已確認。錯誤／中斷保留實際狀態、完整備份、包回退位置及 active lease；不自動覆蓋世界、不再送 stop/start。尤其 start 已請求後，世界可能已有新資料，必須由協調者依現場明確恢復，不能用舊備份自動蓋回。
+寫入前再次讀取現場，將被替換或退役的舊包及要改動的選包清單原件保留在 `package-rollback`。只寫入本輪指定的包及選包變更，開服前比對其餘世界檔案。正常啟動後核對完整選包、版本、順序、properties、引擎與 API 狀態。部署結果的 `exact_applied_files_and_refs` 記錄這次核對，`exact_candidate_files_and_refs` 記錄實裝是否也與原候選完全相等。跳過完整備份時，讀回成功後沿 `previous-maintenance.json` 找到同一世界上一次成功的 staging-repair，通過保護檢查後才清理該次的 `package-rollback`。
+
+結果為 `staging-repair-result.json` 的 `state=staging_deployed_running`，固定保留 local=true、remote_delivery=false、ci=false、client=false、java_parity=false。這表示部署成功，不表示 Java 或 client 體驗已確認。錯誤或中斷時保留實際狀態、已有的備份、包回退位置及 active lease；不自動覆蓋世界、不再送 stop/start。尤其 start 已請求後，世界可能已有新資料，必須由協調者依現場明確恢復，不能用舊備份自動蓋回。
 
 ## 擁有者簡化規則（2026-11-04）
 
-- 擁有者2026-11-10澄清：每個長期伺服器世界各保留最新一份完整備份，正式服與測試服的回退點分開。新備份驗證成功後，只刪同一世界的舊副本，不得刪另一世界的回退點。原世界不是備份；臨時測試副本完成後仍清理。
+- 每個長期伺服器世界各保留最近一份已建立的完整備份，正式服與測試服的回退點分開。正式服每次實際部署都要備份，測試服可依上方 `staging-repair` 規則跳過。新備份驗證成功後，只刪同一世界的舊副本。原世界不是備份，已用完的臨時測試副本仍清理。
 - 家族鎖是版本與來源清單，差異只提醒，不以歷史收據或固定包組合拒絕更新。部署仍確認要裝的內容就是本次測過的內容。
 - 移除存檔相容鎖與逐 ID 退役登記。修改保存資料時，針對該功能驗證讀寫和重啟；不因鎖移除而刪除玩家資料。
 - 真人驗收不是發布、部署或完成標準，不要求 dot 客戶端。以來源測試、引擎中的實際功能及保存重啟作簡單替代；沒有證據的畫面或聲音只如實記錄一次。
@@ -496,3 +499,28 @@ reviewed integration 仍須通過完整家族靜態門檻及同次停服副本�
 ### 共用完整世界備份
 
 本機政策 `world_backup_state` 指向跨部署入口共用的備份索引。索引 `current` 是記錄陣列，每筆用來源世界的絕對路徑 `world` 辨識，持有自己的 `backup`、`receipt`、`aliases`、`verified_at` 和 `pending_retirement`。`tools/world_backup.py` 核對完整替代副本後，只退役同一世界的前一份；其他世界的目前備份及別名也受保護。沿用現有備份逐檔清單，不依賴舊部署證據鏈；來源世界與明列保護目錄不允許刪除。啟動前的重複全世界備份由主機設定停用。
+
+### 同 UUID 的正式服現選包修復
+
+在正式 `family_update.py` 設定中，`live_selected_repair` 指向已合併的私有維護審查 JSON。
+使用原有 `prepare --execute` 和 `deploy --execute`。停服時需通過現有
+`normal_idle_update` 交接。從運行中接手時，部署者持鎖確認站點和現場零玩家，再使用正式停服操作。
+同一維護鎖下備份現選和世界，保留現選次序，只移動審查指定的新發行配對。存檔資料轉換仍走各自的遷移程序。
+
+審查文件使用 `schema: 1`、`kind: live_selected_repair`，`site` 包含
+`server`、`bds_root` 和 `world_dir`。`approved_receipt_sha256` 指舊收據，
+`refs` 是目前兩份世界選包清單，`removed` 列舊收據有而目前未選的 UUID。
+用原操作記錄核對移除和次序。`observed_sources` 逐一列出與舊收據不同或新增的現選
+UUID，`replacements` 只列更新目標。同一配對的兩側使用同份證據和新版號。
+每一側填 `version`、`tree`（`sha256` 和 `files`）、從原件重現的 `artifact`
+目錄與 `evidence`（私有維護相對路徑和 `sha256`）。
+
+證據使用 `schema: 1`、`kind: selected_pack_source`，`origin` 為 `author_archive`
+或 `owned_release`。`source` 記錄作者發行、檔案號及重現步驟，或自有發行的合併提交、
+檢查及重現步驟。`original` 是可讀原件的絕對路徑與 `sha256`，`packs` 將各 UUID
+綁到 `side`、`version` 和 `tree`。先核對原件和轉換，再合併審查。
+來源目錄放在活動世界和本次候選之外。
+
+正式流程檢查完整候選的相依、品質、GitHub 檢查、停服備份和隔離世界的首次啟動及重啟。
+安裝階段的回復取用停服備份中的原始選包檔和移出的原包。採用休眠交接時沿用它的失敗保留約定。
+候選一旦可能已啟動，保留停服和最新資料，供部署者查明並回復。

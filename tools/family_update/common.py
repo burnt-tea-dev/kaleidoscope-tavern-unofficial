@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 ENTRY = Path(__file__).resolve().parents[1] / 'family_update.py'
 MODULES = Path(__file__).resolve().parent
+CURRENT_AUTHOR_PROFILES = ('current-author-curated', 'current-author-retained')
 R = B = W = Q = T = LEASE = LOCK = PY = AUTHORIZATION = CONFIG_PATH = Path('.unconfigured')
 C = R / 'release-candidate'
 EXTENSION = None
@@ -49,6 +50,13 @@ def configure(path):
     CONFIG = read(CONFIG_PATH)
     if CONFIG.get('schema') != 1:
         raise ValueError('Unsupported update configuration schema')
+    if 'skip_world_backup' in CONFIG:
+        raise ValueError('skip_world_backup is only valid inside staging_repair')
+    if 'extension_hud_validation' in CONFIG:
+        raise ValueError('Retired versioned HUD admission; use current extension evidence')
+    if CONFIG.get('extension_stable_validation') or 'extension_stable_profile' in CONFIG:
+        if CONFIG.get('extension_stable_profile') not in CURRENT_AUTHOR_PROFILES:
+            raise ValueError('Select current-author-curated or current-author-retained for stable admission')
     if CONFIG.get('prospective_preserved_inputs') or CONFIG.get('extension_performance_validation'):
         raise ValueError('Retired prospective/performance admission; use current-author-curated inputs')
     if 'fresh_world_excluded_groups' in CONFIG:
@@ -80,7 +88,7 @@ def configure(path):
                         'preserved_additions', 'preserved_reconciliation', 'approved_runtime_retention',
                         'managed_drift_recovery', 'preserve_captured_experiments', 'startup_reconciliation',
                         'translation_reconciliation', 'extension_cache_validation',
-                        'extension_hud_validation', 'extension_performance_validation']
+                        'extension_performance_validation']
         if any(CONFIG.get(key) for key in incompatible):
             raise ValueError('fresh_world cannot reuse old-world recovery, retained inputs or QA overlays')
     LEASE, LOCK, AUTHORIZATION = (location(key) for key in ['lease_file', 'lock_file', 'authorization_file'])
@@ -384,6 +392,10 @@ def pack_inventory(world, bds, *, include_manifest=False, hash_files=None):
 
 def check_live_against_policy(inventory):
     policy = read(Q / 'senluo-policy.json')
+    if CONFIG.get('live_selected_repair'):
+        from family_update.selected_repair import inputs
+        inputs(inventory, policy)
+        return policy
     if CONFIG.get('fresh_world') and active_world() == W:
         # Observed old bytes are backed up, never admitted or selected as inputs.
         return policy
@@ -413,7 +425,7 @@ def check_live_against_policy(inventory):
 
 
 def external_input_hashes():
-    result={key: sha(Path(CONFIG[key])) for key in ['identity_migration', 'container_recovery_plan','native_actor_recovery_plan','extension_validation','extension_hud_validation','extension_stable_validation','extension_stable_local_artifact','preserved_additions','approved_runtime_retention','native_storage_reanchor_plan'] if CONFIG.get(key)}
+    result={key: sha(Path(CONFIG[key])) for key in ['identity_migration', 'container_recovery_plan','native_actor_recovery_plan','extension_validation','extension_stable_validation','extension_stable_local_artifact','preserved_additions','approved_runtime_retention','native_storage_reanchor_plan'] if CONFIG.get(key)}
     if CONFIG.get('extension_hold_source'):
         path=Path(CONFIG['extension_hold_source'])
         if path.exists():result['extension_hold_source']=sha(path)
@@ -441,6 +453,10 @@ def external_input_hashes():
     if CONFIG.get('preinstall_recovery_output'):
         from family_update.preinstall_recovery import input_refs as preinstall_inputs
         result.update(preinstall_inputs())
+    if CONFIG.get('live_selected_repair'):
+        from family_update.selected_repair import review
+        _, binding = review()
+        result['live_selected_repair'] = binding['sha256']
     from family_update.normal_idle_update import input_refs as normal_idle_inputs
     result.update(normal_idle_inputs())
     return result
@@ -462,27 +478,32 @@ def orchestration_hashes():
     return {str(path.relative_to(ENTRY.parent)): sha(path) for path in paths if not path.name.startswith('test_')}
 
 
-def verify_cleanup_runner():
+def verify_merged_runner():
     from family_update.repository_identity import current_name, verify_remote as verify_repository
     from family_update.github_reads import api_json
 
     target = read(T / '.repo-target.json')
     repository = read(T / 'baseline.json')['repository']
     expected = verify_repository(api_json('repos/' + current_name(repository)), repository)
-    assert all(target[key] == expected[key] for key in ['repository', 'repository_id', 'private', 'owner']), 'Cleanup runner repository identity changed'
-    assert git(T, 'remote', 'get-url', 'origin').removesuffix('.git') == 'https://github.com/' + expected['repository'], 'Cleanup runner remote differs'
+    assert all(target[key] == expected[key] for key in ['repository', 'repository_id', 'private', 'owner']), 'Runner repository identity changed'
+    assert git(T, 'remote', 'get-url', 'origin').removesuffix('.git') == 'https://github.com/' + expected['repository'], 'Runner remote differs'
     git(T, 'fetch', '--no-tags', 'origin', 'main')
     remote_head = git(T, 'rev-parse', 'refs/remotes/origin/main')
     for relative, digest in orchestration_hashes().items():
-        assert sha(T / 'tools' / relative) == digest, 'Running cleanup tool differs from canonical: ' + relative
+        assert sha(T / 'tools' / relative) == digest, 'Running tool differs from canonical: ' + relative
         raw = subprocess.check_output(['git', '-C', str(T), 'show', remote_head + ':tools/' + relative])
-        assert hashlib.sha256(raw).hexdigest() == digest, 'Cleanup runner is not the reviewed merged tool: ' + relative
+        assert hashlib.sha256(raw).hexdigest() == digest, 'Runner is not the reviewed merged tool: ' + relative
     assert Path(sys.executable).absolute() == PY, f'Run the command with the configured interpreter: {PY}'
 
 
 def verify_canonical_runner(*, lease_bound=False):
     # A reviewable worktree can plan, but only committed canonical tool bytes
     # may execute a release. Copying the CLI elsewhere does not bypass this.
+    if 'staging_repair' in CONFIG:
+        # The runner must be merged. The reviewed staging candidate retains its
+        # own local source provenance and validates its target in staging_repair.
+        verify_merged_runner()
+        return
     if lease_bound:
         # The transaction already admitted these merged sources before stopping
         # live. A later remote merge must not roll back a healthy installation.
@@ -526,6 +547,10 @@ def verify_candidate_sources():
         assert sha(T / 'tools' / name) == digest, 'Canonical tool changed: ' + name
     assert sha(C / 'family-receipt.json') == evidence['candidate_receipt_sha256'], 'Assembled receipt changed'
     receipt = read(C / 'family-receipt.json')
+    if CONFIG.get('live_selected_repair'):
+        from family_update.selected_repair import verify_candidate
+        verify_candidate(receipt, read(R / 'production-before/inventory.json'),
+                         read(R / 'production-before/senluo-policy.json'))
     if CONFIG.get('managed_drift_recovery'):
         from family_update.managed_drift_recovery import verify_owner_accepted_inputs
         verify_owner_accepted_inputs(receipt, read(R / 'production-before/inventory.json'))

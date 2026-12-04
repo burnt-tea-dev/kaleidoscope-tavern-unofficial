@@ -31,6 +31,8 @@ def main(argv=None):
         parser.error('--retire-outputs is only valid for cleanup-copies')
     common.configure(args.config)
     if args.command == 'staging-repair':
+        if args.execute:
+            common.verify_canonical_runner()
         from family_update import staging_repair
         result = staging_repair.run(execute=args.execute)
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -51,7 +53,7 @@ def main(argv=None):
         return 0
     if args.command in ['cleanup-copies', 'cleanup-engine-inputs']:
         if args.execute:
-            common.verify_cleanup_runner()
+            common.verify_merged_runner()
         from family_update import cleanup_copies, cleanup_engine_inputs
         module = cleanup_copies if args.command == 'cleanup-copies' else cleanup_engine_inputs
         cleanup_args = ['--execute'] if args.execute else []

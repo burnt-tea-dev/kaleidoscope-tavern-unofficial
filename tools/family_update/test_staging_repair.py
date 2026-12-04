@@ -1,14 +1,19 @@
 """Review fixed packs through the real loader, without a server or API calls."""
+from contextlib import ExitStack
+import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))
+from family_update import common as c, staging_repair
 from family_update.source_batch import generated_pack
 
 
@@ -155,6 +160,127 @@ class StagingReviewTests(unittest.TestCase):
                 after = self.binding()
                 self.assertNotEqual(after, before)
                 before = after
+
+
+class StagingBackupPolicyTests(unittest.TestCase):
+    def test_skip_reads_stopped_data_without_creating_or_rotating_backup(self):
+        data = {'db/CURRENT': 'saved-bytes'}
+        result = {}
+        output = Path('/fixture/output')
+        world = Path('/fixture/staging')
+        with patch.object(c, 'R', output), patch.object(c, 'W', world), \
+                patch.object(c, 'atomic') as write, \
+                patch.object(staging_repair, 'world_data_files', return_value=data) as read, \
+                patch.object(staging_repair.world_backup, 'capture') as capture, \
+                patch.object(staging_repair.world_backup, 'adopt') as adopt:
+            self.assertEqual(staging_repair.capture_stopped_world(False, Path('/fixture/index.json'), result), data)
+        read.assert_called_once_with(world)
+        write.assert_called_once_with(output / 'stopped-world-data.json', data)
+        capture.assert_not_called()
+        adopt.assert_not_called()
+        self.assertEqual(result, {'state': 'world_data_read_stopped'})
+
+    def test_only_boolean_pack_replacements_can_skip_the_staging_backup(self):
+        options = {'candidate_dir': '/fixture/candidate', 'source_batch': '/fixture/source.json',
+                   'review_file': '/fixture/review.json', 'retire_uuids': []}
+        for changes, message in (
+            ({'skip_world_backup': 'true'}, 'must be a Boolean'),
+            ({'skip_world_backup': True, 'retire_uuids': ['11111111-1111-4111-8111-111111111111']},
+             'only supports pack replacements'),
+        ):
+            with self.subTest(changes=changes), patch.object(c, 'CONFIG', {
+                'memory_budget': {}, 'staging_repair': {**options, **changes},
+            }), patch.object(c, 'read') as read:
+                with self.assertRaisesRegex(AssertionError, message):
+                    staging_repair.configuration()
+                read.assert_not_called()
+
+    def test_live_configuration_rejects_backup_bypass(self):
+        with patch.object(c, 'CONFIG'), patch.object(c, 'CONFIG_PATH'), patch.object(c, 'read', return_value={
+            'schema': 1, 'server_name': 'example-live', 'skip_world_backup': True,
+        }):
+            with self.assertRaisesRegex(ValueError, 'only valid inside staging_repair'):
+                c.configure(Path('/fixture/live.json'))
+
+    def test_skip_retires_previous_same_world_rollback_without_backup_rotation(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as patches:
+            root = Path(directory)
+            output, old, other = (root / name for name in ('current', 'previous', 'other-staging'))
+            for run in (output, old, other):
+                (run / 'package-rollback').mkdir(parents=True)
+            world, other_world = (root / name for name in ('world', 'other-world'))
+            quality = root / 'quality'
+            quality.mkdir()
+            config_path, batch_path, lease_path, auth, live, backup_state = (
+                root / (name + '.json') for name in ('config', 'batch', 'lease', 'auth', 'live', 'backup'))
+            config = {'staging_repair': {'source_batch': str(batch_path), 'skip_world_backup': True}}
+            rollback = old / 'package-rollback'
+            report = old / 'staging-repair-result.json'
+            completed = '2026-12-01T01:00:00+00:00'
+            previous = {'state': 'completed', 'scope': 'staging-local-repair', 'world': str(world),
+                        'candidate': str(old), 'receipt': str(report)}
+            write = StagingReviewTests.write
+            write(output / 'previous-maintenance.json', {**previous, 'world': str(other_world),
+                  'candidate': str(other), 'receipt': str(other / report.name)})
+            write(other / 'previous-maintenance.json', previous)
+            write(report, {'state': 'staging_deployed_running', 'world': str(world),
+                  'completed_at': completed, 'readback': {'summary': {'status': 'RUNNING'}},
+                  'world_backup': None, 'package_rollback': str(rollback)})
+            write(config_path, config)
+            write(batch_path, {})
+            write(lease_path, {'candidate': str(output), 'state': 'completed'})
+            write(auth, {'live_config': str(live)})
+            write(live, {'quality_dir': str(quality)})
+            write(root / 'cleanup.json', {'lock_file': str(root / 'lock'), 'lease_file': str(lease_path),
+                  'retention_pid_namespace': os.readlink('/proc/self/ns/pid')})
+            write(backup_state, {'current': [], 'backup_roots': [str(root)],
+                  'protected_worlds': [str(world), str(other_world)]})
+            for key, value in {'R': output, 'W': world, 'B': root / 'server', 'Q': quality,
+                               'AUTHORIZATION': auth, 'LEASE': lease_path, 'LOCK': root / 'lock',
+                               'CONFIG': config, 'CONFIG_PATH': config_path}.items():
+                patches.enter_context(patch.object(c, key, value))
+            idle = patches.enter_context(patch('family_update.retention._assert_idle'))
+            result = {'capture_world_backup': False, 'completed_at': '2026-12-01T02:00:00+00:00',
+                      'candidate': str(root / 'reviewed-candidate')}
+            cleanup = staging_repair.retire_replaced_package_rollbacks
+
+            policy = quality / 'senluo-policy.json'
+            write(policy, {'protected': str(rollback)})
+            self.assertEqual(cleanup(result, {}, live, backup_state), [])
+            self.assertTrue(rollback.is_dir())
+
+            write(policy, {})
+            idle.side_effect = RuntimeError('Rollback is in use')
+            with self.assertRaisesRegex(RuntimeError, 'Rollback is in use'):
+                cleanup(result, {}, live, backup_state)
+            self.assertTrue(rollback.is_dir())
+
+            idle.side_effect = None
+            self.assertEqual(cleanup(result, {}, live, backup_state), [str(rollback)])
+            self.assertFalse(rollback.exists())
+            self.assertTrue(report.is_file())
+            self.assertTrue((output / rollback.name).is_dir())
+            self.assertTrue((other / rollback.name).is_dir())
+
+
+class StagingRunnerTests(unittest.TestCase):
+    def test_execute_rejects_a_noncanonical_runner_before_dispatch(self):
+        spec = importlib.util.spec_from_file_location('family_update_entry', TOOLS / 'family_update.py')
+        entry = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(entry)
+        with patch.object(c, 'configure'), patch.object(c, 'verify_canonical_runner',
+                side_effect=AssertionError('Runner differs')) as verify, patch.object(staging_repair, 'run') as run:
+            with self.assertRaisesRegex(AssertionError, 'Runner differs'):
+                entry.main(['--config', '/fixture/config.json', 'staging-repair', '--execute'])
+            verify.assert_called_once_with()
+            run.assert_not_called()
+
+    def test_staging_checks_merged_tools_without_imposing_live_source_admission(self):
+        with patch.object(c, 'CONFIG', {'staging_repair': {}}), patch.object(c, 'verify_merged_runner') as verify, \
+                patch.object(c, 'source_state') as verify_family:
+            c.verify_canonical_runner()
+        verify.assert_called_once_with()
+        verify_family.assert_not_called()
 
 
 if __name__ == '__main__':
