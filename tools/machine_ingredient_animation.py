@@ -61,8 +61,6 @@ def controller(rc, property_name, kind):
 
 
 def outputs(root=ROOT):
-    # This material helper imports Pillow too; keep it inside the image path.
-    from refresh_visual_compat import profile
     result = {}
     for i, image in enumerate(ice_grape_frames(root)):
         buffer = io.BytesIO()
@@ -73,7 +71,7 @@ def outputs(root=ROOT):
         # frames; frame generation must also reproduce their surface metadata.
         surface = {'format_version': '1.16.100', 'minecraft:texture_set': {
             'color': Path(texture).name,
-            'metalness_emissive_roughness': [0, 0, profile(texture)[1]]}}
+            'metalness_emissive_roughness': [0, 0, 215]}}
         result[f'runtime/RP/{texture}.texture_set.json'] = json.dumps(surface, indent=2) + '\n'
     for slot in range(8):
         suffix = '' if slot == 0 else f'_{slot}'

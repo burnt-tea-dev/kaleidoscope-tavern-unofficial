@@ -195,9 +195,9 @@ registry。`tools/shaker-item-retention.test.mjs` 執行真正 callbacks，核�
 
 Java 比較來源：refs: T/art/source-jar.lock.json; T/art/sources.lock.json; scope: Original glass textures/models and tint separation; Bedrock PBR values are conservative port tuning, not Java-authored PBR truth.
 
-正式入口：T/runtime/RP/textures/kaleidoscope_tavern/block/mixology/empty_glassware.texture_set.json:5; T/tools/refresh_visual_compat.py:109; T/tools/refresh_visual_compat.py:124
+正式入口為 [empty_glassware.texture_set.json](../runtime/RP/textures/kaleidoscope_tavern/block/mixology/empty_glassware.texture_set.json)。
 
-來源檢查：level: L0_material_configuration; refs: T/tools/check_visuals.py:27; T/docs/VISUAL-MATERIAL-AUDIT-0.6.110.json; facts: Current empty_glassware MER=[0,0,150]. Static checks prevent excessive emission/transparent emitting texels; they do not measure brightness or transparency.
+空玻璃器皿的 MER 設定為 `[0, 0, 150]`。靜態檢查確認發光值，以及透明像素是否發光。實際亮度與透明效果仍待客戶端確認。[材質檢查程式](../tools/check_visuals.py) · [0.6.110 檢查紀錄](VISUAL-MATERIAL-AUDIT-0.6.110.json)
 
 原生引擎：scope: Exact T126/W103 full-family load/restart and saved-world deployment gates passed per CURRENT-WORK; loading is not an affected gameplay/render scene.; affected_scene: False
 

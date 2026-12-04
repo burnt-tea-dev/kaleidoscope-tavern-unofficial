@@ -19,7 +19,6 @@ import io
 import json
 from pathlib import Path
 from PIL import Image
-from refresh_visual_compat import profile
 from source_texel_geometry import partition_texels, tint_controller
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -81,7 +80,7 @@ def outputs(root=ROOT):
     result[f'runtime/RP/{texture}.texture_set.json'] = {
         'format_version': '1.16.100', 'minecraft:texture_set': {
             'color': Path(texture).name,
-            'metalness_emissive_roughness': [0, 0, profile(texture)[1]]}}
+            'metalness_emissive_roughness': [0, 0, 170]}}
     return result
 
 

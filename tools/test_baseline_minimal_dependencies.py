@@ -65,7 +65,7 @@ assert importlib.util.find_spec('PIL') is None
 sys.path.insert(0, sys.argv[1])
 import machine_ingredient_animation as animation
 assert len(animation.bindings()) == 24
-assert 'PIL' not in sys.modules and 'refresh_visual_compat' not in sys.modules
+assert 'PIL' not in sys.modules
 try:
     animation.ice_grape_frames()
 except ModuleNotFoundError as error:

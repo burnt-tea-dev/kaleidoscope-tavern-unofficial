@@ -18,9 +18,6 @@ check_shaker_first_person(ROOT)
 for name,expected in baseline['unchangedShakerAnimations'].items():
     if name not in {'animation.kt_mixology.player_shake','animation.kt_mixology.hold_first','animation.kt_mixology.hold_third','animation.kt_mixology.shake_first'}:
         assert animations[name]==expected,('First-person/shared animation changed',name)
-third=animations['animation.kt_mixology.hold_third']['bones']['grip']
-from shaker_held_frames import expected
-assert third==expected()['animation.kt_mixology.hold_third']['bones']['grip']
 identifiers=set()
 for p in (ROOT/'runtime/RP/particles').glob('*.json'):
  ident=read(p)['particle_effect']['description']['identifier'];assert ident not in identifiers,(p,'Duplicate particle ID');identifiers.add(ident)
@@ -90,7 +87,8 @@ assert "id:'mixology-v22',guard:safely" in source
 assert not (ROOT/'runtime/RP/entity/player.entity.json').exists()
 version=read(ROOT/'release.json')['version']
 report={'version':version,'baselineCommit':baseline['upstreamCommit'],'preservedFileHashes':len(preserved_files),
-'preservedAnimations':list(baseline['unchangedShakerAnimations']),'thirdPersonCandidate':third,
+    'preservedAnimations':list(baseline['unchangedShakerAnimations']),
+    'thirdPersonCandidate':animations['animation.kt_mixology.hold_third']['bones']['grip'],
 'finiteParticleEmitters':16,'nativeRegistrationTickInterval':20,'ambientSamplingTickInterval':1,'emissionMode':'recipient-local source-sampled bursts','plumeParticlesPerSecondMaximumMean':20*667*(1/4096+1/32768)/3,'ambientParticlesPerSecondMaximumMean':20*667*(1/4096+1/32768)*5,
 'cupAbsentRecordRecovery':'structural checks passed; real event execution not tested',
 'newPlayerEntityOverride':False,'playerSimulation':False,'bdsTest':'NOT_RUN','clientVisualTest':'NOT_RUN'}

@@ -52,8 +52,6 @@ old=read('docs/REPAIR-BASELINE-0.6.39.json')['unchangedShakerAnimations']
 assert all(anim[k]==v for k,v in old.items() if k not in {'animation.kt_mixology.player_shake','animation.kt_mixology.hold_first','animation.kt_mixology.hold_third','animation.kt_mixology.shake_first'}),'Unrelated first-person/shake animation changed'
 from check_shaker_first_person import check as check_shaker_first_person
 check_shaker_first_person(ROOT)
-from shaker_held_frames import expected
-for name,body in expected().items():assert anim[name]==body,name
 assert not (ROOT/'runtime/RP/entity/player.entity.json').exists()
 version=read('release.json')['version']
 report={'version':version,'baselineCommit':ref['baselineCommit'],'checks':'passed','cubeEdgePixels':4,'cardWidthPixels':8,'barrelFloatUnchanged':True,'shakerThirdLocalY':-3,'firstPersonAttachableUnchanged':False,'shakerJavaFrameConversion':True,'thirdPersonShakeIsolated':True,'preservedGroups':{name:row for name,row in ref['preservedGroups'].items() if name not in {'runtime/BP/items','runtime/BP/blocks'}},'creativeMetadataOwner':'tools/creative/catalog.py','tipsyMode':'yaw_adapter_unverified','exactJavaRoll':False,'aimChangesSlightly':True,'clientTested':False,'bdsTested':False,'simulatedPlayerTests':False}

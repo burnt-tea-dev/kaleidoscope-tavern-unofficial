@@ -1,3 +1,7 @@
+## 0.6.233 — 2026-12-02
+
+Reuse four base models per sandwich board for all sixteen placed directions. Existing board states and item visuals use their existing data.
+
 ## 0.6.232 — 2026-12-01
 
 Restore automatic stool seat recovery and pendant lamp cleanup, migrate legacy table directions on use, and save active mob effects before entity unload. Allow server sources to enable or disable runtime diagnostics. This paired version is prepared for source review and CI.

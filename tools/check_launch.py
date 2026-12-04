@@ -31,6 +31,51 @@ def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
 def sha(path):
     path=Path(path).resolve()
     return hashlib.sha256(previous_bytes(ROOT,path) if path.is_relative_to(ROOT) else path.read_bytes()).hexdigest()
+
+
+def check_sandwich_board_geometry():
+    """Verify the placed board models and return the superseded full rotations."""
+    models = ROOT / 'runtime/RP/models/entity'
+    retained, retired = set(), set()
+    for path in sorted((ROOT / 'runtime/BP/blocks').glob('*_sandwich_board.json')):
+        style = path.stem.removesuffix('_sandwich_board')
+        block = read(path)['minecraft:block']
+        states = block['description']['states']
+        assert states['kaleidoscope_tavern:half'] == [0, 1], path
+        assert states['kaleidoscope_tavern:rotation'] == list(range(16)), path
+        permutations = {row['condition']: row['components'] for row in block['permutations']}
+        assert len(permutations) == len(block['permutations']) == 17, path
+        lower = "q.block_state('kaleidoscope_tavern:half') == 0"
+        assert 'minecraft:transformation' not in block['components'], path
+        upper = permutations["q.block_state('kaleidoscope_tavern:half') == 1"]
+        assert upper['minecraft:geometry']['identifier'] == 'geometry.kt_runtime.board_blank', path
+        assert 'minecraft:transformation' not in upper, path
+        for rotation in states['kaleidoscope_tavern:rotation']:
+            condition = lower + f" && q.block_state('kaleidoscope_tavern:rotation') == {rotation}"
+            components = permutations[condition]
+            for component in ('minecraft:collision_box', 'minecraft:selection_box'):
+                box = components.get(component, block['components'][component])
+                assert box == {'origin': [-6, 0, -6], 'size': [12, 16, 12]}, path
+            base = rotation % 4
+            identifier = f'geometry.kt_java.sandwich_{style}_{base}'
+            assert components['minecraft:geometry']['identifier'] == identifier, path
+            block_yaw = components.get('minecraft:transformation', {})
+            if rotation < 4:
+                assert 'minecraft:transformation' not in components, path
+                model = models / f'java_sandwich_{style}_{base}.geo.json'
+                retained.add(model)
+                geometry, = read(model)['minecraft:geometry']
+                assert geometry['description']['identifier'] == identifier, model
+                assembly = next(bone for bone in geometry['bones'] if bone['name'] == 'assembly')
+                assert assembly['pivot'] == [0, 0, 0] and assembly['rotation'] == [0, base * 22.5, 0], model
+            else:
+                # Geometry bones use the opposite Y sign to block transforms.
+                assert block_yaw == {'rotation': [0, (-(rotation - base) * 22.5) % 360, 0]}, path
+                retired.add((models / f'java_sandwich_{style}_{rotation}.geo.json').relative_to(ROOT).as_posix())
+    assert len(retained) == 56 and set(models.glob('java_sandwich_*.geo.json')) == retained
+    return retired
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--java-source',type=Path)
@@ -43,6 +88,7 @@ def main():
     glowflower_sources=glowflower_runtime_sources()
     chalkboard_sources=chalkboard_runtime_sources()
     chalkboard_contract=check_chalkboard(ROOT)
+    sandwich_board_retired=check_sandwich_board_geometry()
     cultivation_sources=cultivation_runtime_sources()
     cultivation_contract=check_cultivation_sources(ROOT,args.java_source)
     potion_sources=potion_runtime_sources()
@@ -102,14 +148,15 @@ def main():
                 assert hashlib.sha256(LegacyMenuProjection(args.baseline).read_bytes(args.baseline/name)).hexdigest()==row['beforeProjected']
     unchanged=0
     if args.baseline:
+        retired_sources=set(removed)|font_retired|sandwich_board_retired
         old_names={p.relative_to(args.baseline).as_posix() for p in (args.baseline/'runtime').rglob('*') if p.is_file()}
         new_names={p.relative_to(ROOT).as_posix() for p in (ROOT/'runtime').rglob('*') if p.is_file()}
-        assert new_names==(old_names|set(ref['newRuntimeFiles'])|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES)-set(removed)-font_retired,'Unlisted runtime addition or removal'
+        assert new_names==(old_names|set(ref['newRuntimeFiles'])|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES)-retired_sources,'Unlisted runtime addition or removal'
         assert (EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES)<=new_names,'Missing current-contract source'
         for old in (args.baseline/'runtime').rglob('*'):
             if not old.is_file():continue
             name=old.relative_to(args.baseline).as_posix()
-            if name not in ref['reviewedChanges'] and name not in removed and name not in font_retired and name not in (EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES):
+            if name not in ref['reviewedChanges'] and name not in retired_sources and name not in (EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES):
                 assert previous_bytes(ROOT,ROOT/name)==old.read_bytes(),('Unreviewed existing-runtime change',name)
                 unchanged+=1
     components=read(ROOT/'runtime/BP/items/molotov.json')['minecraft:item']['components']
