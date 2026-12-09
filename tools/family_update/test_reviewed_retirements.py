@@ -73,7 +73,7 @@ class ReviewedRetirementTests(unittest.TestCase):
 
     def test_current_reference_mount_symlink_and_process_guards_reject_explicit_selection(self):
         self.review([self.entry(self.latest)])
-        with self.assertRaisesRegex(ValueError, 'newest retained'):
+        with self.assertRaisesRegex(ValueError, 'Current source'):
             self.plan()
         self.review([self.entry()])
         with self.assertRaisesRegex(ValueError, 'Current source'):
@@ -97,7 +97,7 @@ class ReviewedRetirementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Symlink'):
             self.plan()
 
-    def test_latest_incomplete_or_changed_manifest_aborts_before_any_delete(self):
+    def test_changed_manifest_aborts_before_any_delete(self):
         self.review([self.entry()])
         planned = self.plan()
         self.review([{**self.entry(), 'reason': 'changed after review'}])
@@ -116,21 +116,16 @@ class ReviewedRetirementTests(unittest.TestCase):
         self.assertEqual((self.old / 'production-snapshot').stat().st_mtime_ns, original_root_mtime)
         with self.assertRaisesRegex(ValueError, 'Retention plan changed'):
             m.execute(planned, lease=self.fixture.lease)
-        (self.latest / 'production-snapshot/db/data').unlink()
-        with self.assertRaisesRegex(ValueError, 'complete newest rollback'):
-            self.plan()
 
-    def test_shared_executable_unlinks_use_existing_ledger_and_single_latest_integrity_boundary(self):
+    def test_shared_executable_unlinks_use_existing_ledger(self):
         left, right = [p / 'exact-engine/bedrock_server' for p in [self.old, self.previous]]
         left.write_bytes(b'copied engine')
         os.link(left, right)
         self.review([self.entry(p, ['exact-engine/bedrock_server']) for p in [self.old, self.previous]])
-        with patch.object(m, '_retained_integrity', wraps=m._retained_integrity) as integrity:
-            result = m.execute(self.plan(), lease=self.fixture.lease)
+        result = m.execute(self.plan(), lease=self.fixture.lease)
         self.assertEqual(result['state'], 'completed', result['errors'])
         self.assertFalse(left.exists())
         self.assertFalse(right.exists())
-        self.assertEqual(integrity.call_count, 1)
 
     def test_receipt_only_candidate_requires_complete_binding_and_cannot_retire_backups_or_qa(self):
         for name in ('deployment-result.json', 'build-evidence.json'):

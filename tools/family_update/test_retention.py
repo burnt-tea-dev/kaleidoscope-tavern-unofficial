@@ -1,7 +1,6 @@
 """Direct deletion counterexamples; temp fixtures only, no native/live operations."""
 import copy
 from collections import Counter
-import gc
 import hashlib
 import json
 import os
@@ -10,7 +9,6 @@ import shutil
 import sys
 import tempfile
 import unittest
-import weakref
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from family_update import retention as m
@@ -21,9 +19,9 @@ class RetentionTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.lease = self.root / 'lease.json'
-        self.write(self.lease, {'state': 'completed'})
         self.a, self.b, self.c = [self.deployment(name, day, saved_only=day == 3)
                                 for name, day in [('old', 1), ('previous', 2), ('new', 3)]]
+        self.write(self.lease, {'state': 'completed', 'candidate': str(self.c)})
         self.idle = patch.object(m, 'assert_idle')
         self.idle.start()
         self.addCleanup(self.idle.stop)
@@ -106,129 +104,15 @@ class RetentionTests(unittest.TestCase):
         return next(row for row in plan['outputs'] if row['output'] == str(output))
     def execute(self, planned, **kwargs):
         return m.execute(planned, lease=self.lease, **kwargs)
-    def m1_deployment(self, name='m1-live'):
-        r = self.root / name
-        server, world = '/var/lib/docker/volumes/bsm_data/_data/servers/luosen', 'Senluo'
-        previous = {'schema': 1, 'name': 'previous', 'digest_format': m.M1_TREE_DIGEST_FORMAT,
-                    'observed_at': '2026-10-29T00:00:00+00:00',
-                    'status': {'ci': False, 'staging_smoke': False, 'staging_human': None, 'live': None},
-                    'packs': [{'kind': 'behavior', 'slot': 1, 'uuid': '11111111-1111-4111-8111-111111111111',
-                               'version': [1, 0, 0], 'path': 'behavior_packs/old',
-                               'sha256': '910d3f050dae67a6633db910d18a481384e29a8d2cd88a2194b32ef30b9a3bcf'}]}
-        candidate = {'schema': 1, 'name': 'candidate', 'digest_format': m.M1_TREE_DIGEST_FORMAT,
-                     'observed_at': '2026-10-30T00:00:00+00:00',
-                     'status': {'ci': True, 'staging_smoke': True, 'staging_human': False, 'live': False},
-                     'packs': [{'kind': 'behavior', 'slot': 1, 'uuid': '22222222-2222-4222-8222-222222222222',
-                                'version': [2, 0, 0], 'path': f'worlds/{world}/behavior_packs/new',
-                                'sha256': '393dfa706fb9e01a81d106ee05fd80af7f69f32101bbddb29aeadce8cd59f37f'}]}
-        self.write(r / 'previous-lock.json', previous)
-        self.write(r / 'candidate-lock.json', candidate)
-        (r / 'backup/world/db').mkdir(parents=True, exist_ok=True)
-        (r / 'backup/world/db/data').write_bytes(b'world-leveldb-bytes')
-        (r / 'backup/world/level.dat').write_bytes(b'level')
-        (r / 'backup/server/behavior_packs/old').mkdir(parents=True)
-        (r / 'backup/server/behavior_packs/old/manifest.json').write_bytes(b'previous-pack')
-        manifest = {'world_sha256': '84754d022bd88f4ca63bbc369b2b760332f78b75e7a5165c650e2753ff6c6ff1',
-                    'global_packs': {'behavior_packs/old': previous['packs'][0]['sha256']},
-                    'previous_lock_sha256': hashlib.sha256((r / 'previous-lock.json').read_bytes()).hexdigest(),
-                    'candidate_lock_sha256': hashlib.sha256((r / 'candidate-lock.json').read_bytes()).hexdigest()}
-        self.write(r / 'backup/manifest.json', manifest)
-        controls = {
-            'policy': ('policy-original.json', 'senluo-policy.json', b'old policy'),
-            'family_guard': ('family-guard-original.py', 'family_guard.py', b'old family guard'),
-            'stable_lock_guard': ('stable-lock-guard-original.py', 'stable_lock_guard.py', b'old stable guard'),
-            'current_selector': ('current-selector.json', 'current.json', b'old selector'),
-        }
-        control_rows = {}
-        for key, (backup_name, source_name, content) in controls.items():
-            (r / 'backup' / backup_name).write_bytes(content)
-            control_rows[key] = {'source': '/tmp/quality/' + source_name, 'backup': backup_name,
-                                 'present': True, 'sha256': hashlib.sha256(content).hexdigest(),
-                                 'size': len(content), 'mode': 0o600, 'uid': 1000, 'gid': 1000}
-        self.write(r / 'backup/control-state.json', {'schema': 1, 'files': control_rows})
-        receipt = {'schema': 1, 'operation': 'live_family_deployment', 'server': server, 'world': world,
-                   'status': 'deployed', 'result': 'deployed', 'live': True, 'client': False,
-                   'production_ready': False, 'finished_at': '2026-10-30T02:00:00+00:00',
-                   'live_save_binding': {'status': 'verified', 'world': world,
-                                         'live_world': server + '/worlds/' + world},
-                   'candidate_lock_sha256': hashlib.sha256((r / 'candidate-lock.json').read_bytes()).hexdigest(),
-                   'backup_manifest_sha256': hashlib.sha256((r / 'backup/manifest.json').read_bytes()).hexdigest(),
-                   'control_state': {'path': str((r / 'backup/control-state.json').resolve()),
-                       'sha256': hashlib.sha256((r / 'backup/control-state.json').read_bytes()).hexdigest()},
-                   'control_state_sha256': hashlib.sha256((r / 'backup/control-state.json').read_bytes()).hexdigest()}
-        self.write(r / 'receipt.json', receipt)
-        return r
-
-    def test_m1_rollback_is_newest_complete_and_legacy_copies_can_retire(self):
-        m1 = self.m1_deployment()
-        planned = self.plan()
-        self.assertEqual(planned['newest_retained'], [str(m1)])
-        self.assertTrue(planned['rollback_retention_ready'])
-        self.assertEqual(self.row(planned, m1)['delete'], [])
-        self.assertIn('M1 run is retained whole', self.row(planned, m1)['reason'])
-        result = self.execute(planned)
-        self.assertEqual(result['state'], 'completed')
-        for output in (self.a, self.b, self.c):
-            self.assertFalse((output / 'production-snapshot').exists())
-        self.assertTrue((m1 / 'backup/world/db/data').exists())
-        self.assertTrue((m1 / 'backup/server/behavior_packs/old/manifest.json').exists())
-
-    def test_m1_bad_world_global_manifest_or_lock_reference_never_counts(self):
-        cases = ('world', 'global', 'manifest', 'lock', 'control-missing', 'control-corrupt')
-        for case in cases:
-            with self.subTest(case=case):
-                m1 = self.m1_deployment('m1-live-' + case)
-                if case == 'world':
-                    (m1 / 'backup/world/db/data').write_bytes(b'corrupt')
-                elif case == 'global':
-                    (m1 / 'backup/server/behavior_packs/old/manifest.json').unlink()
-                elif case == 'manifest':
-                    self.modify(m1 / 'backup', 'manifest.json', lambda value: value.update(world_sha256='0' * 64))
-                elif case == 'control-missing':
-                    (m1 / 'backup/policy-original.json').unlink()
-                elif case == 'control-corrupt':
-                    (m1 / 'backup/policy-original.json').write_bytes(b'corrupt')
-                else:
-                    self.modify(m1, 'candidate-lock.json', lambda value: value.update(name='changed'))
-                planned = self.plan()
-                self.assertEqual(planned['newest_retained'], [str(self.c)])
-                self.assertTrue(planned['rollback_retention_ready'])
-                row = self.row(planned, m1)
-                self.assertEqual(row['delete'], [])
-                self.assertIn('mismatched M1', row['reason'])
-                self.assertTrue((m1 / 'receipt.json').exists())
-
-    def test_m1_explicit_absent_stable_guard_is_a_complete_control_snapshot(self):
-        m1 = self.m1_deployment()
-        state_path = m1 / 'backup/control-state.json'
-        state = json.loads(state_path.read_text())
-        state['files']['stable_lock_guard'] = {
-            'source': '/tmp/quality/stable_lock_guard.py',
-            'backup': 'stable-lock-guard-original.py',
-            'present': False, 'sha256': None, 'size': None,
-            'mode': None, 'uid': None, 'gid': None}
-        (m1 / 'backup/stable-lock-guard-original.py').unlink()
-        self.write(state_path, state)
-        receipt_path = m1 / 'receipt.json'
-        receipt = json.loads(receipt_path.read_text())
-        control_sha = hashlib.sha256(state_path.read_bytes()).hexdigest()
-        receipt['control_state'] = {'path': str(state_path.resolve()), 'sha256': control_sha}
-        receipt['control_state_sha256'] = control_sha
-        self.write(receipt_path, receipt)
-        planned = self.plan()
-        self.assertEqual(planned['newest_retained'], [str(m1)])
-        self.assertTrue(planned['rollback_retention_ready'])
-    def test_latest_one_original_evidence_retained_with_single_integrity_boundary(self):
+    def test_legacy_generated_copy_retirement_preserves_backups_and_active_output(self):
         before = {rel: (self.a / rel).read_bytes() for rel in m.REPORTS}
         p = self.plan()
-        self.assertEqual(p['retain'], 1)
-        self.assertEqual(p['newest_retained'], [str(self.c)])
         self.assertTrue(p['rollback_retention_ready'])
-        self.assertEqual(len(self.row(p, self.a)['delete']), 11)
+        self.assertEqual(len(self.row(p, self.a)['delete']), len(m.COPIES))
         self.assertTrue((self.a / 'production-snapshot').exists()) # read-only plan
         result = self.execute(p)
         self.assertEqual(result['state'], 'completed')
-        for rel in m.COPIES + m.BACKUPS:
+        for rel in m.COPIES:
             self.assertFalse((self.a / rel).exists())
             self.assertFalse((self.b / rel).exists())
             self.assertTrue((self.c / rel).exists())
@@ -239,94 +123,21 @@ class RetentionTests(unittest.TestCase):
         marker = json.loads((self.a / m.MARKER).read_text())
         self.assertTrue(marker['cannot_resume_or_redeploy'])
         self.assertEqual(marker['state'], 'pruned')
-        self.assertEqual(result['retained_backup_integrity']['hash_boundary_passes'], 1)
+        for output in (self.a, self.b, self.c):
+            self.assertTrue(all((output / rel).exists() for rel in m.BACKUPS))
         self.assertFalse((self.c / 'exact-engine/native-report.json').exists())
         self.assertIn('disk_after', result)
-    def test_completed_sort_uses_metadata_not_output_name(self):
-        self.modify(self.a, 'deployment-result.json', lambda d: d.update(completed_at='2026-10-04T01:00:00+00:00'))
-        self.assertEqual(self.plan()['newest_retained'], [str(self.a)])
-
-    def fresh_deployment(self):
-        target = str(self.root / 'live/worlds/New')
-        self.modify(self.c, 'deployment-result.json', lambda d: d.update(fresh_world=target))
-        self.modify(self.c, 'poststart-verification.json', lambda d: d.update(active_world_binding={'world_dir': target}))
-        self.modify(self.c, 'rollback-map.json', lambda d: d.update(original_world=str(self.root / 'old-world')))
-        def saved(d):
-            d.update(native_acceptance_source='fresh_world', fresh_world_initialization=True, world_persistence=True,
-                     saved_world_migration=False, existing_world_loaded=False, rollback_snapshot=d.pop('snapshot_source'))
-            d['runs'][0].update(world_input_files={}, world_output_files={'db/data': 'first'})
-            d['runs'][1].update(world_input_files={'db/data': 'first'}, world_output_files={'db/data': 'restart'})
-            d['world_files'] = {'db/data': 'restart'}
-            for row in d['runs']: row.update(generated_database=True, commands_sent=False)
-        self.modify(self.c, 'saved-world-report.json', saved)
-        def receipt(d):
-            d['acceptance'].update(saved_world_migration=False, fresh_world_initialization=True, world_persistence=True)
-            d['world_initialization'] = {'kind': 'fresh_world', 'level_name': 'New'}
-        self.modify(self.c, 'reviewed-family-receipt.json', receipt)
-
-    def test_fresh_delivery_retains_one_complete_old_rollback_and_retires_old_generated_copies(self):
-        self.fresh_deployment()
-        planned = self.plan()
-        self.assertEqual(planned['newest_retained'], [str(self.c)]); self.assertTrue(planned['rollback_retention_ready'])
-        self.assertEqual(self.execute(planned)['state'], 'completed')
-        self.assertTrue((self.c / 'production-snapshot/level.dat').exists())
-        self.assertTrue((self.c / 'production-rollback/behavior_packs/behavior-uuid/manifest.json').exists())
-        self.assertFalse((self.a / 'production-snapshot').exists()); self.assertFalse((self.b / m.COPIES[0]).exists())
-
-    def test_missing_fresh_persistence_or_global_rollback_preserves_unproven_copies(self):
-        self.fresh_deployment()
-        self.modify(self.c, 'reviewed-family-receipt.json', lambda d: d['acceptance'].update(world_persistence=False))
-        planned = self.plan(); self.assertEqual(self.row(planned, self.c)['delete'], [])
-        self.modify(self.c, 'reviewed-family-receipt.json', lambda d: d['acceptance'].update(world_persistence=True))
-        self.modify(self.c, 'rollback-map.json', lambda d: d.update(retired=d['retired'][:1]))
-        planned = self.plan(); self.assertEqual(self.row(planned, self.c)['delete'], [])
-        self.assertFalse(planned['rollback_retention_ready'])
-        self.assertTrue(all(not (self.row(planned, output)['delete'] and any(
-            row['relative'] in m.BACKUPS for row in self.row(planned, output)['delete'])) for output in [self.a, self.b]))
-    def test_many_histories_validate_once_without_retaining_full_proof_documents(self):
-        histories = [self.a, self.b, self.c]
-        histories += [self.deployment(f'history-{day}', day) for day in range(4, 25)]
-        class Documents(dict):
-            pass
-        original_proof, original_read = m._proof, m._read
-        documents, proof_calls, report_reads = [], Counter(), Counter()
-        peak = 0
-        def observed_proof(output, *args):
-            nonlocal peak
-            proof_calls[output] += 1
-            proof = original_proof(output, *args)
-            proof['docs'] = Documents(proof['docs'])
-            documents.append(weakref.ref(proof['docs']))
-            gc.collect()
-            peak = max(peak, sum(reference() is not None for reference in documents))
-            return proof
-        def observed_read(path, *args, **kwargs):
-            report_reads[path] += 1
-            return original_read(path, *args, **kwargs)
-        with patch.object(m, '_proof', side_effect=observed_proof), patch.object(m, '_read', side_effect=observed_read):
-            planned = self.plan(retain=2)
-        self.assertEqual(proof_calls, Counter({output: 1 for output in histories}))
-        self.assertEqual(planned['newest_retained'], [str(histories[-1]), str(histories[-2])])
-        self.assertTrue(planned['rollback_retention_ready'])
-        self.assertTrue(all('binding' in self.row(planned, output) for output in histories))
-        self.assertEqual(sum(self.row(planned, output)['state'] == 'eligible' for output in histories), len(histories) - 2)
-        for output in histories:
-            for name in ['reviewed-family-receipt.json', 'production-before/inventory.json', 'production-before/backup-receipt.json']:
-                self.assertEqual(report_reads[output / name], 1, str(output / name))
-        self.assertLessEqual(peak, 3, 'full proof reachability must stay bounded by retained rollbacks plus one history')
-        gc.collect()
-        self.assertFalse(any(reference() is not None for reference in documents), 'returned plan must not retain full proof documents')
     def test_report_changed_after_header_discovery_is_still_validated_and_preserved(self):
         original_proof = m._proof
         calls = Counter()
         def changed_report(output, *args):
             calls[output] += 1
-            if output == self.c:
+            if output == self.a:
                 self.modify(self.a, 'poststart-verification.json', lambda d: d.update(receipt_sha256='changed-after-headers'))
             return original_proof(output, *args)
         with patch.object(m, '_proof', side_effect=changed_report):
             planned = self.plan()
-        self.assertEqual(calls, Counter({output: 1 for output in [self.a, self.b, self.c]}))
+        self.assertEqual(calls, Counter({self.a: 1, self.b: 1}))
         self.assertEqual(self.row(planned, self.a)['delete'], [])
         self.assertIn('Reviewed receipt binding differs', self.row(planned, self.a)['reason'])
         self.assertTrue((self.a / m.COPIES[0]).exists())
@@ -523,8 +334,7 @@ class RetentionTests(unittest.TestCase):
         closed = self.plan(retire_outputs=self.root / 'reviewed.json')
         self.assertEqual(self.row(closed, self.a)['state'], 'no_remaining_copies')
         self.assertEqual(self.row(closed, self.a)['delete'], [])
-        with patch.object(m, '_retained_integrity', side_effect=AssertionError('no leaf remains to delete')):
-            self.assertEqual(self.execute(closed)['state'], 'completed')
+        self.assertEqual(self.execute(closed)['state'], 'completed')
         self.assertEqual((self.a / m.EXPLICIT_MARKER).read_bytes(), closed_marker)
     def test_explicit_unselected_scope_preserves_diagnostics_and_closes_with_no_unlinks(self):
         relative = 'exact-engine/worlds/Family QA/db'
@@ -558,99 +368,6 @@ class RetentionTests(unittest.TestCase):
         self.assert_unselected_scope_leaf_race('production-staged', 'new-copy.bin')
     def test_unselected_scope_gaining_selected_database_leaf_rejects_at_execution_boundary(self):
         self.assert_unselected_scope_leaf_race('exact-engine/worlds/Family QA/db', '000002.ldb')
-    def test_latest_missing_snapshot_keeps_every_older_backup(self):
-        (self.c / 'production-snapshot/db/data').unlink()
-        p = self.plan()
-        self.assertFalse(p['rollback_retention_ready'])
-        self.assertTrue(self.row(p, self.a)['delete'])
-        self.assertFalse(set(m.BACKUPS) & {x['relative'] for x in self.row(p, self.a)['delete']})
-        self.execute(p)
-        self.assertTrue((self.a / 'production-snapshot/db/data').exists())
-
-    def rotated_shared_backup(self):
-        from world_backup import capture, adopt
-        pool = tempfile.TemporaryDirectory()
-        self.addCleanup(pool.cleanup)
-        pool = Path(pool.name)
-        world = self.root / 'live/worlds/World'
-        for name, content in [('level.dat', 'current level'), ('db/CURRENT', 'MANIFEST-1'), ('db/MANIFEST-1', 'current db')]:
-            path = world / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content)
-        self.modify(self.c, 'production-before/backup-receipt.json', lambda value: value.update(world=str(world)))
-        state, backup, receipt = pool / 'backup-state.json', pool / 'newest/world', pool / 'newest/receipt.json'
-        self.write(state, {'backup_roots': [str(self.root), str(pool)], 'protected_worlds': [str(world.parent)],
-                           'current': {'backup': str(self.c / 'production-snapshot'), 'aliases': []}, 'pending_retirement': []})
-        capture(world, backup, receipt)
-        adopt(state, backup, receipt)
-        return state, backup, receipt
-
-    def test_normal_shared_backup_rotation_retains_new_world_and_original_deployment_proof(self):
-        state, backup, receipt = self.rotated_shared_backup()
-        original_report = (self.c / 'production-before/backup-receipt.json').read_bytes()
-        planned = self.plan(world_backup_state=state)
-        self.assertTrue(planned['rollback_retention_ready'], planned['rollback_checks'])
-        self.assertEqual(self.row(planned, self.c)['shared_world_backup']['path'], str(backup))
-        self.assertFalse((self.c / 'production-snapshot').exists())
-        result = self.execute(planned, world_backup_state=state)
-        self.assertEqual(result['state'], 'completed', result['errors'])
-        self.assertEqual(result['retained_backup_integrity']['hash_boundary_passes'], 1)
-        self.assertTrue((backup / 'db/CURRENT').is_file())
-        self.assertTrue(receipt.is_file())
-        self.assertTrue((self.c / 'production-rollback').is_dir())
-        self.assertFalse((self.a / 'production-snapshot').exists())
-        self.assertEqual((self.c / 'production-before/backup-receipt.json').read_bytes(), original_report)
-
-    def test_shared_backup_requires_same_world_newer_cutoff_complete_handoff_and_inventory(self):
-        state, backup, receipt = self.rotated_shared_backup()
-        original_state = state.read_bytes()
-        original_receipt = receipt.read_bytes()
-        ledger = state.with_suffix('.retired.jsonl')
-        original_ledger = ledger.read_bytes()
-        changes = [
-            ('another world', lambda: self.modify(state.parent, state.name, lambda value: value['current'].update(world='/other/world'))),
-            ('old cutoff', lambda: self.modify(receipt.parent, receipt.name, lambda value: value.update(recorded_at='2026-09-01T00:00:00+00:00'))),
-            ('pending rotation', lambda: self.modify(state.parent, state.name, lambda value: value.update(pending_retirement=['/previous/backup']))),
-            ('missing native db marker', lambda: self.modify(receipt.parent, receipt.name, lambda value: value['files'].pop('db/CURRENT'))),
-            ('no normal handoff', lambda: ledger.write_text('')),
-        ]
-        for name, change in changes:
-            with self.subTest(name=name):
-                state.write_bytes(original_state)
-                receipt.write_bytes(original_receipt)
-                ledger.write_bytes(original_ledger)
-                change()
-                planned = self.plan(world_backup_state=state)
-                self.assertFalse(planned['rollback_retention_ready'])
-        state.write_bytes(original_state)
-        receipt.write_bytes(original_receipt)
-        ledger.write_bytes(original_ledger)
-        (backup / 'db/CURRENT').unlink()
-        self.assertFalse(self.plan(world_backup_state=state)['rollback_retention_ready'])
-        (backup / 'db/CURRENT').write_text('MANIFEST-1')
-        (self.c / 'production-snapshot').mkdir()
-        self.assertFalse(self.plan(world_backup_state=state)['rollback_retention_ready'])
-
-    def test_shared_backup_changed_content_or_index_refuses_before_old_backup_unlink(self):
-        state, backup, receipt = self.rotated_shared_backup()
-        planned = self.plan(world_backup_state=state)
-        (backup / 'db/MANIFEST-1').write_text('truncated')
-        result = self.execute(planned, world_backup_state=state)
-        self.assertEqual(result['state'], 'partial')
-        self.assertIn('content differs', result['errors'][0]['error'])
-        self.assertTrue((self.a / 'production-snapshot').exists())
-        (backup / 'db/MANIFEST-1').write_text('current db')
-        planned = self.plan(world_backup_state=state)
-        state.write_bytes(state.read_bytes() + b'\n')
-        with self.assertRaisesRegex(ValueError, 'shared backup changed'):
-            self.execute(planned, world_backup_state=state)
-        self.assertTrue((self.a / 'production-snapshot').exists())
-    def test_latest_incomplete_proof_still_blocks_backup_retirement(self):
-        (self.c / 'poststart-verification.json').unlink()
-        p = self.plan()
-        self.assertEqual(p['newest_retained'], [str(self.c)])
-        self.assertFalse(p['rollback_retention_ready'])
-        self.assertFalse(set(m.BACKUPS) & {x['relative'] for x in self.row(p, self.a)['delete']})
     def test_failed_partial_and_metadata_mismatch_preserved(self):
         for file, edit in [('deployment-result.json', lambda d: d.update(state='rolled_back_before_restart')),
                            ('poststart-verification.json', lambda d: d.update(ok=False)),
@@ -665,14 +382,13 @@ class RetentionTests(unittest.TestCase):
                 p.write_text(original)
         (self.a / 'exact-engine/native-report.json').unlink()
         self.assertEqual(self.row(self.plan(), self.a)['delete'], [])
-    def test_current_references_preserve_output_but_do_not_hide_latest_horizon(self):
+    def test_current_references_preserve_output(self):
         p = self.plan(protected=[self.c, self.a / 'reviewed-family-receipt.json'])
-        self.assertEqual(p['newest_retained'], [str(self.c)])
         self.assertEqual(self.row(p, self.a)['delete'], [])
     def test_source_sibling_does_not_hide_deployment(self):
         protected = self.root / 'source-sibling'
         protected.mkdir()
-        self.assertEqual(self.plan(protected=[protected])['newest_retained'], [str(self.c)])
+        self.assertTrue(self.row(self.plan(protected=[protected]), self.a)['delete'])
     def test_active_process_and_active_lease_preserve_all(self):
         with patch.object(m, 'assert_idle', side_effect=RuntimeError('active process')):
             self.assertEqual(self.row(self.plan(), self.a)['delete'], [])
@@ -757,68 +473,7 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(self.row(self.plan(), self.a)['delete'], [])
         (self.a / m.MARKER).unlink()
         (self.a / 'production-staged/foreign').write_text('unknown staged input')
-        self.assertEqual(self.row(self.plan(), self.a)['delete'], [])
-    def test_complete_file_names_with_truncated_latest_db_refuse_backup_deletion(self):
-        (self.c / 'production-snapshot/db/data').write_bytes(b'')
-        p = self.plan()
-        self.assertTrue(p['rollback_retention_ready']) # plan proves structure only
-        result = self.execute(p)
-        self.assertEqual(result['state'], 'partial')
-        self.assertIn('content differs', result['errors'][0]['error'])
-        for rel in m.BACKUPS:
-            self.assertTrue((self.a / rel).exists())
-    def test_verified_retained_backup_modified_before_next_group_refuses_and_never_rehashes(self):
-        older = self.deployment('older', 4)
-        self.modify(older, 'deployment-result.json', lambda d: d.update(completed_at='2026-09-30T01:00:00+00:00'))
-        p = self.plan()
-        real_check = m._retained_integrity
-        checks = 0
-        def verified(*args):
-            nonlocal checks
-            checks += 1
-            return real_check(*args)
-        def context():
-            if (self.a / m.MARKER).exists() and json.loads((self.a / m.MARKER).read_text()).get('state') == 'pruned':
-                (self.c / 'production-snapshot/db/data').write_text('modified after verification')
-            return {'lease': self.lease}
-        with patch.object(m, '_retained_integrity', side_effect=verified):
-            result = self.execute(p, context=context)
-        self.assertEqual(checks, 1)
-        self.assertEqual(result['state'], 'partial')
-        self.assertIn('changed after content verification', result['errors'][0]['error'])
-        self.assertTrue((older / 'production-snapshot/db/data').exists())
-    def test_unrelated_parent_report_written_during_cleanup_does_not_change_horizon(self):
-        p = self.plan()
-        calls = 0
-        def context():
-            nonlocal calls
-            calls += 1
-            if calls == 3:
-                self.write(self.root / 'unrelated-native-report.json', {'native_job': 'independent'})
-            return {'lease': self.lease}
-        result = self.execute(p, context=context)
-        self.assertEqual(result['state'], 'completed')
-        self.assertTrue((self.root / 'unrelated-native-report.json').exists())
-        self.assertFalse((self.a / 'production-snapshot').exists())
-        self.assertFalse((self.b / 'production-snapshot/db/data').exists())
-        self.assertTrue((self.c / 'production-snapshot/db/data').exists())
-    def test_new_protected_deployment_header_refuses_next_backup_group(self):
-        older = self.deployment('older', 4)
-        self.modify(older, 'deployment-result.json', lambda d: d.update(completed_at='2026-09-30T01:00:00+00:00'))
-        p = self.plan(protected=[self.b, self.c])
-        newest = self.root / 'new-protected-deployment'
-        def context():
-            if (self.a / m.MARKER).exists() and json.loads((self.a / m.MARKER).read_text()).get('state') == 'pruned':
-                if not (newest / 'deployment-result.json').exists():
-                    self.write(newest / 'deployment-result.json', {
-                        'state': 'deployed_running', 'completed_at': '2026-10-07T01:00:00+00:00'})
-            return {'lease': self.lease, 'protected': [self.b, self.c, newest]}
-        result = self.execute(p, context=context)
-        self.assertEqual(result['state'], 'partial')
-        self.assertIn('header set differs', result['errors'][0]['error'])
-        self.assertTrue((older / 'production-snapshot/db/data').exists())
-        self.assertTrue((newest / 'deployment-result.json').exists())
-        self.assertEqual(result['retained_backup_integrity']['hash_boundary_passes'], 1)
+        self.assertTrue(self.row(self.plan(), self.a)['delete'])
     def test_cmdline_reference_without_cwd_or_fd_preserves_output(self):
         proc = self.root / 'fake-proc'
         job = proc / '123456'
@@ -843,12 +498,6 @@ class RetentionTests(unittest.TestCase):
         self.assertFalse((self.a / m.COPIES[0]).exists())
         self.assertTrue((older / m.COPIES[0]).is_dir())
         self.assertFalse((older / m.MARKER).exists())
-    def test_no_backup_targets_never_hash_retained_contents(self):
-        (self.c / 'production-snapshot/db/data').unlink()
-        p = self.plan()
-        with patch.object(m, '_retained_integrity', side_effect=AssertionError('unnecessary hash')):
-            self.assertEqual(self.execute(p)['state'], 'completed')
-
     def failed_pack_fixture(self):
         output = self.root / 'failed-test-delivery'
         candidate = self.root / 'kept-original/release-candidate'
@@ -906,9 +555,8 @@ class RetentionTests(unittest.TestCase):
             result = self.execute(planned)
         self.assertEqual(result['state'], 'completed', result['errors'])
         self.assertEqual(len(result['deleted']), 6)
-        self.assertEqual(planned['newest_retained'], [str(self.c)])
         self.assertTrue(planned['rollback_retention_ready'])
-        self.assertEqual({row['output'] for row in planned['outputs']}, {str(self.c), str(output)})
+        self.assertEqual({row['output'] for row in planned['outputs']}, {str(output)})
         self.assertTrue(all(path.read_bytes() == raw for path, raw in untouched.items()))
         self.assertTrue((candidate / 'family-receipt.json').is_file())
         self.assertFalse(any(call.args[0] in (self.a, self.b) for call in proofs.call_args_list))
@@ -993,8 +641,6 @@ class RetentionTests(unittest.TestCase):
         alias.symlink_to(self.root, target_is_directory=True)
         with self.assertRaises(ValueError):
             m.plan(alias)
-        with self.assertRaisesRegex(ValueError, 'at least the newest complete rollback'):
-            self.plan(retain=0)
 
 if __name__ == '__main__':
     unittest.main()

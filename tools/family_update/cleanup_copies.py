@@ -1,17 +1,15 @@
 """Delete retired deployment copies; current configuration and references stay protected."""
 import argparse
 import fcntl
-import hashlib
-import json
 import os
 from pathlib import Path
-import re
 import stat
-import subprocess
 
 from family_update import common as c
 from family_update import retention
-from family_update import preinstall_recovery
+
+
+MAINTENANCE_ROOT = Path('/root/senluo-maintenance')
 
 
 def absolute_paths(value):
@@ -28,150 +26,74 @@ def absolute_paths(value):
         yield Path(value)
 
 
-def frozen_source_reports(path, value, read):
-    """Read source evidence at the receipt's original commit, never today's file."""
-    if path.name != 'reviewed-family-receipt.json':
-        return {}
-    reports = value.get('evidence', {}).get('reports', [])
-    build_path = path.parent / 'build-evidence.json'
-    build_ref = next((row for row in reports if row['path'] == str(build_path)), None)
-    if build_ref is None:
-        roots = set(c.SOURCES.values()) | ({c.EXTENSION} if c.EXTENSION else set())
-        assert not any(Path(row['path']).is_relative_to(root) for row in reports for root in roots), 'Frozen cleanup build evidence missing'
-        return {}
-    build = read(build_path)
-    assert c.sha(build_path) == build_ref['sha256'], 'Frozen cleanup build evidence changed'
-    # Source locations belong to the original receipt, even after today's main
-    # checkouts move. Reading current files would lose or replace old references.
-    sources = {Path(row['path']): row for row in build['sources'].values()}
-    owned = [(row, root) for row in reports for root in sources
-             if Path(row['path']).is_relative_to(root)]
-    result = {}
-    for row, root in owned:
-        reference = Path(row['path'])
-        if reference.suffix != '.json':
-            continue
-        revision = sources[root]['commit']
-        assert re.fullmatch(r'[0-9a-f]{40}', revision), 'Invalid frozen cleanup source commit'
-        relative = reference.relative_to(root)
-        assert '..' not in relative.parts, 'Invalid frozen cleanup source path'
-        raw = subprocess.check_output(['git', '-C', str(root), 'show', revision + ':' + relative.as_posix()])
-        assert hashlib.sha256(raw).hexdigest() == row['sha256'], 'Frozen cleanup source evidence changed'
-        result[reference] = (row['sha256'], json.loads(raw))
-    return result
-
-
-def closed_preinstall_records(reference, read, track=None):
-    """Keep a verified closed abort and its metadata, without reusing its payload."""
-    path = preinstall_recovery._regular(Path(reference['path']))
-    assert path.name == preinstall_recovery.PROOF, 'Unexpected closed abort proof path'
-    proof = read(path)
-    assert c.sha(path) == reference['sha256'], 'Closed abort proof hash changed'
-    records = {path, *(Path(row['path']) for row in proof['references'].values())}
-    if track:
-        for record in records:
-            track(record, document=True)
-    preinstall_recovery._proof_binding(proof, path.parent)
-    if track:
-        for record in records:
-            track(record, document=True)
-    return proof, records
-
-
 def cleanup_context(track=None):
-    # Config changes require a new plan. Policy/lease/source references are read
-    # again at each deletion boundary rather than frozen at an earlier dry run.
-    def read(path):
+    """Read the maintenance roots and protect the paths named directly in them."""
+    def present(path, *, document=False):
+        if track:
+            return track(path, document=document) is not None
+        try:
+            path.stat()
+        except FileNotFoundError:
+            return False
+        return True
+
+    def read(path, *, optional=False):
+        if optional and not present(path, document=True):
+            return {}
         if track:
             track(path, document=True)
         value = c.read(path)
         if track:
             track(path, document=True)
         return value
-    def resolve(path):
-        if track:
-            track(path)
-        value = path.resolve()
-        if track:
-            track(path)
-        return value
+
     current = read(c.CONFIG_PATH)
     if current != c.CONFIG:
         raise RuntimeError('Cleanup configuration changed; plan again')
-    paths = set(absolute_paths({key: value for key, value in current.items() if key != 'retention_root'}))
-    paths.update(resolve(path) for path in tuple(paths))
+    policy = read(c.Q / 'senluo-policy.json')
+    upstream = read(c.T / 'family/upstream.lock.json')
+    lease = read(c.LEASE, optional=True)
+    selector_path = MAINTENANCE_ROOT / 'config/current.json'
+    selector = read(selector_path, optional=True)
+    declared_backup_state = policy.get('world_backup_state')
+    backup_state = Path(declared_backup_state or MAINTENANCE_ROOT / 'world-backup.json')
+    backups = read(backup_state, optional=True)
+    reviews = [read(Path(current[key]), optional=True)
+               for key in ('extension_validation', 'preserved_reconciliation', 'preserved_additions',
+                           'identity_migration', 'container_recovery_plan', 'translation_reconciliation')
+               if current.get(key)]
+
     protected = {c.R, c.B, c.W, c.Q, *c.SOURCES.values(), c.CONFIG_PATH}
     if c.EXTENSION:
         protected.add(c.EXTENSION)
-    policy_path = c.Q / 'senluo-policy.json'
-    world_backup_state = None
-    historical = set()
-    pending = [(path, None) for path in [policy_path, c.T / 'family/upstream.lock.json']]
-    # Historical review keys protect referenced data only; they grant no admission.
-    pending += [(Path(current[key]), None) for key in ['extension_validation', 'preserved_reconciliation', 'preserved_additions', 'identity_migration', 'container_recovery_plan', 'translation_reconciliation'] if current.get(key)]
-    # Follow actual JSON evidence references, including the private validation's
-    # still-used source snapshot. Do not traverse arbitrary source/archive dirs.
-    seen = set()
-    while pending:
-        path, frozen = pending.pop()
-        # Two historical receipts can bind different bytes at the same path.
-        identity = (path, frozen[0] if frozen else None)
-        if identity in seen:
-            continue
-        if len(seen) >= 256:
-            raise RuntimeError('Too many cleanup evidence references; review explicitly')
-        seen.add(identity)
-        value = frozen[1] if frozen else read(path)
-        if path == policy_path:
-            world_backup_state = value.get('world_backup_state')
-        source_reports = frozen_source_reports(path, value, read)
-        if path.name == 'deployment-initial-state.json':
-            # The snapshot keeps the preceding lease as history. The live
-            # lease is checked separately; following this old lease would
-            # make already retired recovery reports a current dependency.
-            value = {key: child for key, child in value.items() if key != 'previous_lease'}
-            recovery = value.get('preinstall_recovery')
-            if (isinstance(recovery, dict) and recovery.get('observed_stack_unchanged') is True
-                    and recovery.get('database_unchanged_since_abort') is True):
-                proof, records = closed_preinstall_records(recovery['proof'], read, track)
-                assert recovery['closed_lease'] == proof['closed_lease'], 'Closed abort lease binding changed'
-                assert recovery['original_config'] == proof['references']['original_config'], 'Closed abort configuration binding changed'
-                historical.update(records)
-                protected.update(records)
-                # This records adoption before a later deployment, not an
-                # instruction to recover the already closed predecessor again.
-                # Unknown fields remain traversable as current dependencies.
-                recovery = {key: child for key, child in recovery.items()
-                            if key not in {'proof', 'closed_lease', 'original_config'}}
-                value = {**value, 'preinstall_recovery': recovery}
-        if (frozen and isinstance(value, dict) and value.get('schema') == 1
-                and value.get('kind') == preinstall_recovery.KIND and 'abort' in value):
-            _, records = closed_preinstall_records(value['abort'], read, track)
-            historical.update(records)
-            protected.update(records)
-            value = {key: child for key, child in value.items() if key != 'abort'}
-        if path == policy_path or (path.name == policy_path.name and path.parent.name == 'production-before'):
-            # Stopped policy snapshots carry the same historical client leaves.
-            # Historical client records stay as leaves, not a live dependency
-            # chain through an obsolete repair deployment and its rollback.
-            history = {key: value[key] for key in ('client_failure_reports', 'client_hud_observations') if key in value}
-            leaves = set(absolute_paths(history))
-            leaves.update(resolve(ref) for ref in tuple(leaves))
-            historical.update(leaves)
-            protected.update(leaves)
-            value = {key: child for key, child in value.items() if key not in history}
-        refs = set(absolute_paths(value))
-        refs.update(resolve(ref) for ref in tuple(refs))
-        paths.update(refs)
-        # Missing transitive evidence cannot silently discard the snapshot it
-        # used to reference. Every JSON reference must be readable before prune.
-        pending.extend((ref, source_reports.get(ref)) for ref in refs if ref.suffix == '.json')
-    return {'protected': sorted(protected), 'references': sorted(paths), 'lease': c.LEASE,
-            'historical_records': sorted(historical - paths), 'world_backup_state': world_backup_state}
+    paths = set(absolute_paths([current, policy, upstream, lease, selector, backups, *reviews]))
+    missing = {path for path in paths if not present(path)}
+    references = paths - missing
+    references.update(path for path in (selector_path, backup_state) if present(path))
+
+    # An output can be a child of the active run, such as its deployment directory.
+    runs = Path(current['retention_root']) / 'runs'
+    active_outputs = [Path(output) for output in (lease.get('candidate'), selector.get('output_dir')) if output]
+    for path in active_outputs:
+        if path.is_relative_to(runs) and path != runs:
+            run = runs / path.relative_to(runs).parts[0]
+            if present(run):
+                references.add(run)
+
+    references.update(path.resolve() for path in tuple(references))
+    backup_configured = declared_backup_state or backup_state in references
+    recovery_points = backups.get('current', [])
+    recovery_ready = all(output in references for output in active_outputs) and (
+        not backup_configured or bool(recovery_points) and
+        all(Path(point[key]) in references for point in recovery_points for key in ('backup', 'receipt'))
+    )
+    return {'protected': sorted(protected), 'references': sorted(references), 'lease': c.LEASE,
+            'missing_references': sorted(missing), 'recovery_ready': recovery_ready,
+            'world_backup_state': str(backup_state) if backup_configured else None}
 
 
 def context_path_identity(paths, documents=()):
-    """Track namespaces and full stat for parsed or hash-bound evidence files."""
+    """Track namespaces and full stat for parsed maintenance documents."""
     paths, documents = set(map(Path, paths)), set(map(Path, documents))
     resolved = {path: path.resolve() for path in paths | documents}
     pending = set(resolved) | set(resolved.values())
@@ -196,7 +118,11 @@ def context_path_identity(paths, documents=()):
                 pending.add(target if target.is_absolute() else node.parent / target)
     contents = {}
     for path in documents:
-        info = resolved[path].lstat()
+        try:
+            info = resolved[path].lstat()
+        except FileNotFoundError:
+            contents[path] = None
+            continue
         contents[path] = (info.st_dev, info.st_ino, info.st_mode, info.st_size,
                           info.st_mtime_ns, info.st_ctime_ns)
     return {'resolved': resolved, 'identities': identities, 'documents': contents}
@@ -216,6 +142,9 @@ def execution_context_provider():
                         if key in expected[group] and expected[group][key] != value:
                             raise RuntimeError('Cleanup context paths changed while reading; plan again')
                         expected[group][key] = value
+                if document:
+                    return snapshot['documents'][path]
+                return snapshot['identities'][snapshot['resolved'][path]]
             value = cleanup_context(track)
             for path in [*value['protected'], *value['references']]:
                 track(path)
@@ -246,7 +175,8 @@ def perform(*, execute=False, retire_outputs=None):
     context = provider()
     planned = retention.plan(Path(root), retire_outputs=retire_outputs, **context)
     if not execute:
-        if retire_outputs is not None:
+        if retire_outputs is not None or any(row.get('kind') == 'run_intermediates' and row['delete']
+                                            for row in planned['outputs']):
             return {**planned, 'read_only_summary_not_executable_plan': True,
                     'outputs': retention.reviewed_output_summaries(planned['outputs'])}
         return planned
