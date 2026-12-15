@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {world,system,Properties,Player,GameMode,ItemStack,ItemTypes,BlockPermutation,registerFixturePack,registerFixtureItem} from '@minecraft/server';
 import {ExtensionRegistry,CAPABILITIES} from '../../runtime/BP/scripts/core/registry.js';
@@ -24,7 +25,9 @@ import {ExtensionTransport} from '../../runtime/BP/scripts/core/transport.js';
 import {registerTavernExtension} from '../../sdk/tavern-extension-client.js';
 import {createFoundationClient,readTavernEffects} from '../../sdk/tavern-foundation-client.js';
 
-const liquor=(process.env.LIQUOR_SOURCE??fileURLToPath(new URL('../../../liquor/',import.meta.url))).replace(/\/?$/,'/');
+// Paired World Liquor checkout (CI: sibling ../liquor at SENLUO_WORLD_LIQUOR_REF). Relative paths are resolved so file URLs stay valid.
+const liquor=(process.env.LIQUOR_SOURCE?path.resolve(process.env.LIQUOR_SOURCE):fileURLToPath(new URL('../../../liquor/',import.meta.url))).replace(/\/?$/,'/');
+assert.ok(fs.existsSync(liquor+'runtime/BP/scripts/payload.js'),'LIQUOR_SOURCE must select the pinned World Liquor checkout: '+liquor);
 registerFixturePack(liquor);
 const {payload}=await import(new URL('runtime/BP/scripts/payload.js','file://'+liquor));
 const {withFoundation}=await import(new URL('runtime/BP/scripts/foundation.js','file://'+liquor));
