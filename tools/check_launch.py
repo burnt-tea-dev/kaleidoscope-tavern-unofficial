@@ -2,8 +2,6 @@
 """Source, native-resource and pure launch-rule checks; no player/world mocks."""
 import argparse,hashlib,json,subprocess,sys
 from pathlib import Path
-from baseline_reference import previous_bytes,additions as baseline_additions
-from reviewed_changes import validate_removals
 from check_potion_bottle_visual import check as check_potion_visual, runtime_sources as potion_runtime_sources
 from foundation.source_contract import check as check_foundation_sources, runtime_sources as foundation_runtime_sources
 from current_extension_source_contract import check as check_extension_sources, runtime_sources as extension_runtime_sources
@@ -28,9 +26,24 @@ BARREL_SOURCES={f'runtime/RP/entity/runtime_barrel_ingredients_{slot}.entity.jso
 GUIDE_SOURCES={'runtime/BP/scripts/bedrock/standalone-guide.js',
     'runtime/BP/scripts/core/standalone-guide-model.js'} | CURRENT_FORM_SOURCES
 def read(path):return json.loads(path.read_text(encoding='utf-8-sig'))
-def sha(path):
-    path=Path(path).resolve()
-    return hashlib.sha256(previous_bytes(ROOT,path) if path.is_relative_to(ROOT) else path.read_bytes()).hexdigest()
+# Pinned Java inputs read by these launch rules (KaleidoscopeTavern c4ec1880bd44cf3139d3ba744ab30bb379cf1416).
+JAVA_SOURCES={
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/item/MolotovBlockItem.java": "d0d7ebd2e385d9cd4215cf2fa2b602d1ce1c4c81d034d61fe098efbfa5699776",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/entity/ThrownMolotovEntity.java": "01fcd8ff66b459bb1fe6251a4cf45255cb4f0e80af6e861f8772e72399c7b772",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/item/DrinkBlockItem.java": "f75bddffe9be3ecac0c94ed83afd1046585afcf831c447d96429371b722d0f43",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/block/AbstractStorageBlock.java": "c67328f66cd5fac4676c017c33d7e5b1019d2f562492f03e349b33682a73dbc6",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/block/deco/HolderBlock.java": "19a01f0c523892dd6ed03046e5ff73a85dd0e0650c74f46603593ad495b8ad07",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/block/deco/TiltedRackBlock.java": "54d45590b4e29d7ed52bed993ea8e01abf26e29463417ebfc1dd11397b7a22dd",
+ "src/main/java/com/github/ysbbbbbb/kaleidoscopetavern/client/event/CameraAnglesEvent.java": "7740f4222a1b21ba1d7ef99b751214867669bc365e866eed26acedaca137e29d"
+}
+LIMITS=[
+ "No new BDS, client or simulated player tests",
+ "The projectile fields are source/schema alignment, not measured effective launch speed",
+ "Java triangular projectile spread versus native inaccuracy is not claimed identical",
+ "Fire support/soul-fire/portal rules are not fully mapped",
+ "All-LivingEntity custom-effect and potion-immunity parity remains incomplete",
+ "Tipsy camera-only roll is NOT restored or claimed verified"
+]
 
 
 def check_sandwich_board_geometry():
@@ -79,7 +92,6 @@ def check_sandwich_board_geometry():
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--java-source',type=Path)
-    parser.add_argument('--baseline',type=Path)
     args=parser.parse_args()
     incense_sources=incense_runtime_sources()
     incense_contract=check_incense_sources(ROOT,args.java_source)
@@ -106,54 +118,21 @@ def main():
     for name in GUIDE_SOURCES:
         path=ROOT/name
         assert path.is_file() and not path.is_symlink(),('Missing current guide owner',name)
-    ref=read(ROOT/'data/launch-repair-reference.json')
-    for section in ('reviewedChanges','newRuntimeFiles'):
-        ref[section]={name:row for name,row in ref[section].items() if name not in creative_sources}
     # Validate the current catalogue/material/animation outputs once here. The
     # foundation CI job separately exercises the actual adapter and ice -> sugar
     # transition with barrel-materials.test.mjs; neither is a client render test.
     subprocess.run([sys.executable,str(ROOT/'tools/build_barrel_materials.py'),'--check'],cwd=ROOT,check=True)
-    assert ref['rules']['tipsy']['visualFixAccepted'] is False
     verified=0
     if args.java_source:
-        for name,digest in ref['javaSources'].items():
+        for name,digest in JAVA_SOURCES.items():
             raw=(args.java_source/name).read_bytes().replace(b'\r\n',b'\n')
             assert hashlib.sha256(raw).hexdigest()==digest,('Java source mismatch',name)
             verified+=1
-    removed=validate_removals(ROOT,ref)
-    for name,row in ref['reviewedChanges'].items():
-        assert sha(ROOT/name)==row['after'],('Audited source mutated',name)
-        assert row['before']!=row['after'] and row['reason']
-        if args.baseline:
-            from creative.historical import LegacyMenuProjection
-            assert sha(args.baseline/name)==row['before'],('Incorrect before hash',name)
-            assert hashlib.sha256(LegacyMenuProjection(args.baseline).read_bytes(args.baseline/name)).hexdigest()==row['beforeProjected'],('Incorrect projected hash',name)
-    for name,digest in ref['newRuntimeFiles'].items():assert sha(ROOT/name)==digest,('New runtime file differs',name)
-    for name in baseline_additions(ROOT):
-        if name not in removed:ref['newRuntimeFiles'][name]=sha(ROOT/name)
-    for name,row in removed.items():
-        assert name not in ref['reviewedChanges'] and name not in ref['newRuntimeFiles']
-        added_then_removed=row['before'] is None and row['beforeProjected'] is None
-        if args.baseline:
-            if added_then_removed:
-                assert not (args.baseline/name).exists(),('Removed addition existed in baseline',name)
-            else:
-                from creative.historical import LegacyMenuProjection
-                assert sha(args.baseline/name)==row['before'],('Incorrect removal before hash',name)
-                assert hashlib.sha256(LegacyMenuProjection(args.baseline).read_bytes(args.baseline/name)).hexdigest()==row['beforeProjected']
-    unchanged=0
-    if args.baseline:
-        retired_sources=set(removed)|font_retired|sandwich_board_retired
-        old_names={p.relative_to(args.baseline).as_posix() for p in (args.baseline/'runtime').rglob('*') if p.is_file()}
-        new_names={p.relative_to(ROOT).as_posix() for p in (ROOT/'runtime').rglob('*') if p.is_file()}
-        assert new_names==(old_names|set(ref['newRuntimeFiles'])|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES)-retired_sources,'Unlisted runtime addition or removal'
-        assert (EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES)<=new_names,'Missing current-contract source'
-        for old in (args.baseline/'runtime').rglob('*'):
-            if not old.is_file():continue
-            name=old.relative_to(args.baseline).as_posix()
-            if name not in ref['reviewedChanges'] and name not in retired_sources and name not in (EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES):
-                assert previous_bytes(ROOT,ROOT/name)==old.read_bytes(),('Unreviewed existing-runtime change',name)
-                unchanged+=1
+    current=EFFECT_SOURCES|BARREL_SOURCES|potion_sources|foundation_sources|extension_sources|font_sources|creative_sources|cultivation_sources|incense_sources|pressing_sources|chalkboard_sources|glowflower_sources|GUIDE_SOURCES
+    missing=sorted(name for name in current if not (ROOT/name).is_file())
+    assert not missing,('Missing current-contract source',missing)
+    retired=sorted(name for name in font_retired|sandwich_board_retired if (ROOT/name).exists())
+    assert not retired,('Retired runtime source returned',retired)
     components=read(ROOT/'runtime/BP/items/molotov.json')['minecraft:item']['components']
     use=components['minecraft:throwable']
     assert components['minecraft:use_animation']=='spear'
@@ -214,8 +193,7 @@ def main():
     assert 'scriptevent ' in text and all(not line.startswith(('give ','effect ','camera ','tp ')) for line in text.splitlines())
     pure=json.loads(subprocess.check_output(['node','tools/check_launch_rules.mjs'],cwd=ROOT,text=True))
     version=read(ROOT/'release.json')['version']
-    report={'version':version,'baseline':ref['baselineCommit'],'javaSourceFilesVerified':verified,
-        'reviewedChanges':sorted(ref['reviewedChanges']),'reviewedRemovals':sorted(removed),'unchangedExistingRuntimeFiles':unchanged if args.baseline else None,
+    report={'version':version,'javaSourceFilesVerified':verified,
         'currentContracts':{'barrelResources':{'sources':sorted(BARREL_SOURCES),'generatedResources':'passed','adapterScenarios':'separate foundation CI; not run by this command'},
                             'foundation':foundation_contract,
                             'extensions':extension_contract,
@@ -230,10 +208,10 @@ def main():
                             'customEffects':{'sources':sorted(EFFECT_SOURCES),'behaviorScenarios':'normal PR scripts plus separate efficiency/foundation CI; not run by this command'}},
         'pureRules':pure,'nativeMolotovResources':'source/schema aligned; device acceptance pending',
         'tipsyCameraOnlyRoll':'NOT_RESTORED','tipsyChanges':'diagnostics, immediate status hook and bounded transient-error retry only',
-        'bdsTest':'NOT_RUN','clientTest':'NOT_RUN','simulatedPlayerTests':False,'limits':ref['limits']}
+        'bdsTest':'NOT_RUN','clientTest':'NOT_RUN','simulatedPlayerTests':False,'limits':LIMITS}
     output=ROOT/f'docs/LAUNCH-VALIDATION-{version}.json'
-    # A reduced local check must not overwrite evidence from verified Java and
-    # pinned baseline inputs. Its narrower result is still printed explicitly.
-    if args.java_source or args.baseline or not output.exists():output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    # A reduced local check must not overwrite evidence from verified Java
+    # inputs. Its narrower result is still printed explicitly.
+    if args.java_source or not output.exists():output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(report,ensure_ascii=False))
 if __name__=='__main__':main()

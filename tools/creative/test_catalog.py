@@ -78,13 +78,6 @@ class FixtureTests(unittest.TestCase):
         c.apply(self.root, True)
         self.assertEqual(c.apply(self.root, True)['changed_files'], 0)
 
-    def test_historical_root_does_not_use_the_current_metadata_owner(self):
-        from baseline_reference import previous_bytes
-        path = self.root / self.item
-        self.assertEqual(previous_bytes(self.root, path), path.read_bytes())
-        with self.assertRaisesRegex(ValueError, 'Stale creative'):
-            previous_bytes(self.root, path, current_metadata=True)
-
     def test_catalog_membership_unchanged(self):
         old = set(c.entries(c.load(self.root/c.CATALOG)))
         c.apply(self.root, True)
@@ -221,8 +214,18 @@ class FixtureTests(unittest.TestCase):
 class RealPackTests(unittest.TestCase):
     def test_catalog_is_owned_by_the_current_generator(self):
         self.assertEqual(c.check_current(TAVERN)['changed_files'], 0)
-        from baseline_reference import previous_bytes
-        self.assertEqual(previous_bytes(TAVERN,TAVERN/c.CATALOG), (TAVERN/c.CATALOG).read_bytes())
+
+    def test_current_generation_changes_only_menu_metadata(self):
+        for root in (TAVERN, LIQUOR):
+            for path, content in c.planned(root).items():
+                relative = path.relative_to(root).as_posix()
+                if not relative.startswith(('runtime/BP/items/', 'runtime/BP/blocks/')):
+                    continue
+                current, generated = c.load(path), json.loads(content)
+                kind = 'minecraft:item' if '/items/' in relative else 'minecraft:block'
+                current[kind]['description'].pop('menu_category')
+                generated[kind]['description'].pop('menu_category')
+                self.assertEqual(current, generated, relative)
 
     def test_both_current_catalogs_are_reproducible(self):
         self.assertEqual(c.apply(TAVERN)['changed_files'], 0)
@@ -379,110 +382,6 @@ class RealPackTests(unittest.TestCase):
                 for call in calls), 'Converter wrapper must execute its pinned source')
             builder=(LIQUOR/'tools/_build_port_source.py').read_text()
         self.assertIn('creative/catalog.py',builder)
-
-class HistoricalProjectionTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location('creative_history', Path(__file__).with_name('historical.py'))
-        cls.module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.module)
-
-    def test_current_generation_changes_only_menu_metadata(self):
-        for root in (TAVERN, LIQUOR):
-            for path, content in c.planned(root).items():
-                relative = path.relative_to(root).as_posix()
-                if not relative.startswith(('runtime/BP/items/', 'runtime/BP/blocks/')):
-                    continue
-                current, generated = c.load(path), json.loads(content)
-                kind = 'minecraft:item' if '/items/' in relative else 'minecraft:block'
-                current[kind]['description'].pop('menu_category')
-                generated[kind]['description'].pop('menu_category')
-                self.assertEqual(current, generated, relative)
-
-    def legacy_fixture(self, root):
-        path = 'runtime/BP/items/white_bar_stool.json'
-        value = c.load(TAVERN/path)
-        reference = c.load(TAVERN/'data/creative-legacy-menus.json')
-        before = next(row['menu_category'] for row in reference['groups'] if path in row['paths'])
-        taxonomy = c.load(TAVERN/'tools/creative/groups.json')
-        group = taxonomy['groups']['stools']
-        value['minecraft:item']['description']['menu_category'] = {
-            **before, 'category': group['category'], 'group': group['name']}
-        put(root, 'data/creative-legacy-menus.json', {'schema': 1, 'groups': [
-            {'menu_category': before, 'paths': [path]}]})
-        put(root, 'data/creative-decoration-groups.json', {'namespace': 'kaleidoscope_tavern',
-                                                       'groups': {'stools': ['white_bar_stool']}})
-        put(root, path, value)
-        return path, value, before
-
-    def test_historical_projection_preserves_body_and_restores_reviewed_menu(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            path, value, before = self.legacy_fixture(root)
-            expected = copy.deepcopy(value)
-            expected['minecraft:item']['description']['menu_category'] = before
-            self.assertEqual(json.loads(self.module.LegacyMenuProjection(root).read_bytes(root/path)), expected)
-
-    def test_unreviewed_menu_change_is_not_masked(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            path, value, _ = self.legacy_fixture(root)
-            value['minecraft:item']['description']['menu_category']['is_hidden_in_commands'] = True
-            put(root, path, value)
-            with self.assertRaisesRegex(ValueError, 'Unreviewed menu'):
-                self.module.LegacyMenuProjection(root).read_bytes(root/path)
-
-    def test_gameplay_changes_still_change_historical_bytes(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            path, value, _ = self.legacy_fixture(root)
-            before = self.module.LegacyMenuProjection(root).read_bytes(root/path)
-            value['minecraft:item']['components']['test:accidental_gameplay_change'] = True
-            put(root, path, value)
-            after = self.module.LegacyMenuProjection(root).read_bytes(root/path)
-            self.assertNotEqual(after, before)
-            self.assertTrue(json.loads(after)['minecraft:item']['components']['test:accidental_gameplay_change'])
-
-    def test_native_pick_projection_preserves_body_and_rejects_unreviewed_change(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            path = 'runtime/BP/items/grass_sandwich_board.json'
-            value = c.load(TAVERN/path)
-            before = next(row['menu_category'] for row in c.load(TAVERN/'data/creative-legacy-menus.json')['groups']
-                          if path in row['paths'])
-            plan = c.load(TAVERN/'data/creative-decoration-groups.json')
-            alias = next(alias for alias, items in plan['groups'].items() if 'grass_sandwich_board' in items)
-            taxonomy = c.load(TAVERN/'tools/creative/groups.json')
-            group = {**taxonomy['existing_groups'], **taxonomy['groups']}[alias]
-            pick = c.load(TAVERN/'data/creative-pick-native-history.json')['items'][path]
-            value['minecraft:item']['description']['menu_category'] = {
-                **before, 'category': group['category'], 'group': group['name']}
-            value['minecraft:item']['components']['minecraft:block_placer'] = copy.deepcopy(pick['after'])
-            put(root, path, value)
-            put(root, 'data/creative-legacy-menus.json', {'schema': 1, 'groups': [
-                {'menu_category': before, 'paths': [path]}]})
-            put(root, 'data/creative-decoration-groups.json', {'namespace': plan['namespace'],
-                                                           'groups': {alias: ['grass_sandwich_board']}})
-            put(root, 'data/creative-pick-native-history.json', {'items': {path: pick}})
-            expected = copy.deepcopy(value)
-            expected['minecraft:item']['description']['menu_category'] = before
-            if pick['before'] is None:
-                expected['minecraft:item']['components'].pop('minecraft:block_placer')
-            else:
-                expected['minecraft:item']['components']['minecraft:block_placer'] = pick['before']
-            self.assertEqual(json.loads(self.module.LegacyMenuProjection(root).read_bytes(root/path)), expected)
-            value['minecraft:item']['components']['minecraft:block_placer']['replace_block_item'] = False
-            put(root, path, value)
-            with self.assertRaisesRegex(ValueError, 'Unreviewed pick component change'):
-                self.module.LegacyMenuProjection(root).read_bytes(root/path)
-
-    def test_unaffected_asset_keeps_exact_bytes(self):
-        projection = self.module.LegacyMenuProjection(TAVERN)
-        # The T131 shaker item now has a reviewed offhand delta. Its original
-        # PNG remains an unaffected binary asset and must never be rewritten by
-        # the menu/native-pick or functional-history projections.
-        path = TAVERN/'runtime/RP/textures/kaleidoscope_tavern_jar/item/shaker.png'
-        self.assertEqual(projection.read_bytes(path), path.read_bytes())
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

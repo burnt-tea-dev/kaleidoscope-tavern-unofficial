@@ -92,7 +92,6 @@ jobs:
           python-version: '3.12'
       - run: python tools/baseline_gate.py check --release --history-base "${{ github.event.pull_request.base.sha || github.event.before }}"
       - run: python tools/test_baseline_gate.py
-      - run: python tools/test_baseline_reference_identity.py
       - run: python tools/test_release_claim.py
       - name: Release CLI and current geometry resource contracts
         run: |
@@ -159,12 +158,6 @@ jobs:
           ref: c4ec1880bd44cf3139d3ba744ab30bb379cf1416
           path: .source-check/java
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          repository: burnt-tea-dev/kaleidoscope-tavern-unofficial
-          ref: cedfaedf6140bae61b24afb658869b1d0e6ea1a9
-          path: .source-check/integration-baseline
-          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -182,7 +175,7 @@ jobs:
           python tools/build_storage_visuals.py
           git diff --exit-code -- runtime/
       - name: Validate resources, scripts, guide and original Java source once
-        run: python tools/check_release.py --java-source .source-check/java --baseline .source-check/integration-baseline
+        run: python tools/check_release.py --java-source .source-check/java
       - name: Ensure validation did not rewrite packaged source
         run: git diff --exit-code -- runtime/
       - name: Include matching source revision and validation evidence

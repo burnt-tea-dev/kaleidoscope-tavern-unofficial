@@ -48,9 +48,12 @@ jobs. Identical checks have one owner:
 - `glassware-hit-basis` owns the pure hit-basis tests; `scripts` retains pickup
   core and adapter tests.
 - `package` reproduces storage geometry and rejects drift, then runs
-  `check_release.py --java-source ... --baseline ...` once. That aggregate
-  command passes the pins to both source checks and writes the same storage and
-  launch evidence. Its no-argument local entrypoint still runs every check.
+  `check_release.py --java-source ...` once. That aggregate command passes the
+  Java pin to both source checks and writes the same storage and launch
+  evidence. Its no-argument local entrypoint still runs every check. The
+  retired hash ledgers (`baseline-reconciliation`, `launch-repair-reference`,
+  `motion-source-reference`) and their pinned integration baseline are no
+  longer inputs; current domains are checked by their own contracts.
 
 The effect-bar test in `foundation` remains because its `LIQUOR_SOURCE` enables
 a cross-pack case that the standalone package check does not exercise.
