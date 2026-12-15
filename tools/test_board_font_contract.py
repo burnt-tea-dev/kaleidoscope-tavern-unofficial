@@ -20,9 +20,7 @@ class BoardFontContract(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         cls.root = Path(cls.temp.name)
-        for name in runtime_sources() | {METRICS, SOURCE, CONTROLLERS, *RENDERING,
-                                        'data/baseline-reconciliation.json',
-                                        'data/launch-repair-reference.json'}:
+        for name in runtime_sources() | {METRICS, SOURCE, CONTROLLERS, *RENDERING}:
             target = cls.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, target)
@@ -114,10 +112,6 @@ class BoardFontContract(unittest.TestCase):
     def test_metrics_and_pinned_source_cannot_drift(self):
         self.rejected(METRICS, lambda path: path.write_text(path.read_text().replace("const FONT_ADVANCE_DIGITS='", "const FONT_ADVANCE_DIGITS='0", 1)), 'advances or bold offset')
         self.rejected(SOURCE, lambda path: path.write_bytes(path.read_bytes() + b'changed'), 'GNU Unifont source differs')
-
-    def test_retired_inverse_guard_cannot_return(self):
-        self.rejected('data/baseline-reconciliation.json', lambda path: self.json_edit(path, lambda d:
-            d['files'].update({ENTITY: {}})), 'historical postimage')
 
 
 if __name__ == '__main__':

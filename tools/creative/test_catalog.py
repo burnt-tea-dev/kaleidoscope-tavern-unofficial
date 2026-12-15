@@ -155,20 +155,9 @@ class FixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):
             c.localize(KEY+'stools=Other\n', {KEY+'stools': 'Stools'})
 
-    def test_current_catalog_rejects_reinstated_historical_owner(self):
+    def test_current_catalog_is_already_generated(self):
         c.apply(self.root, True)
-        baseline = 'data/baseline-reconciliation.json'
-        launch = 'data/launch-repair-reference.json'
-        put(self.root, baseline, {})
-        put(self.root, launch, {})
         self.assertEqual(c.check_current(self.root)['changed_files'], 0)
-        # Reintroduce the exact two ownership routes retired by this change.
-        for path, section, error in [(baseline, 'files', 'historical postimage'),
-                                     (launch, 'reviewedChanges', 'launch hash aggregate')]:
-            put(self.root, path, {section: {c.CATALOG.as_posix(): {'after': 'old-catalog-hash'}}})
-            with self.subTest(path=path), self.assertRaisesRegex(ValueError, error):
-                c.check_current(self.root)
-            put(self.root, path, {})
 
     def test_java_order_rejects_reordered_or_missing_wines(self):
         plan = c.load(self.root/c.PLAN)

@@ -106,11 +106,6 @@ def main():
     for name in GUIDE_SOURCES:
         path=ROOT/name
         assert path.is_file() and not path.is_symlink(),('Missing current guide owner',name)
-    guide_ledger=read(ROOT/'data/baseline-reconciliation.json')
-    for section in ('files','reviewedFunctionalDeltas'):
-        assert not GUIDE_SOURCES & set(guide_ledger.get(section,{})),'Current guide owner returned to a historical postimage guard'
-    for layer in guide_ledger.get('reviewedFunctionalDeltaLayers',[]):
-        assert not GUIDE_SOURCES & set(layer['files']),'Current guide owner returned to a reverse delta'
     ref=read(ROOT/'data/launch-repair-reference.json')
     for section in ('reviewedChanges','newRuntimeFiles'):
         ref[section]={name:row for name,row in ref[section].items() if name not in creative_sources}

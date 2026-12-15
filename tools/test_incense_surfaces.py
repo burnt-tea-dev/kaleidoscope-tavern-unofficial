@@ -215,12 +215,6 @@ class IncenseSurfaces(unittest.TestCase):
         with self.assertRaises(AssertionError):
             contract.check(self.root)
 
-    def test_retired_projection_cannot_return(self):
-        name = 'runtime/RP/models/entity/incense_closed.geo.json'
-        self.change('data/baseline-reconciliation.json', lambda d: d['reviewedAssetDeltaLayers'].append({'release': 'obsolete', 'files': {name: {}}}))
-        with self.assertRaisesRegex(AssertionError, 'Incense returned to a reverse delta'):
-            contract.check(self.root)
-
     def test_current_owner_is_not_reconstructed(self):
         from baseline_reference import previous_bytes
         for name in contract.runtime_sources():

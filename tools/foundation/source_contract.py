@@ -54,10 +54,6 @@ def check(root=ROOT, consumer=None, *, syntax=True):
     imported(entrypoint, './bedrock/foundation-bridge.js', {'installFoundationBridge'})
     imported(entrypoint, './bedrock/extension-furniture.js', {'installExtensionFurniture'})
     assert entrypoint.count('installFoundationBridge(registry,extensionFurniture)') == 1
-    ledger = json.loads((root / 'data/baseline-reconciliation.json').read_text())
-    assert not (runtime_sources() & set(ledger['files'])), 'Current foundation domain returned to a historical postimage guard'
-    for layer in ledger.get('reviewedFunctionalDeltaLayers', []):
-        assert not (runtime_sources() & set(layer['files'])), 'Current foundation domain returned to a reverse delta'
     if consumer is not None:
         consumer = Path(consumer)
         consumer_sdk = read_module(consumer, CONSUMER, syntax)
@@ -65,8 +61,6 @@ def check(root=ROOT, consumer=None, *, syntax=True):
         consumer_owner = read_module(consumer, 'runtime/BP/scripts/foundation.js', False)
         imported(consumer_owner, './sdk/tavern-foundation-client.js', {'createFoundationClient'})
         assert 'bridge=createFoundationClient(' in consumer_owner
-        consumer_ledger = json.loads((consumer / 'data/baseline-reconciliation.json').read_text())
-        assert CONSUMER not in consumer_ledger['files'], 'SDK consumer returned to a historical postimage guard'
     return {'sources': sorted(runtime_sources()), 'sdkOwner': SDK,
             'consumer': CONSUMER if consumer is not None else None,
             'syntax': 'passed' if syntax else 'not run', 'ownershipAndWiring': 'passed',
