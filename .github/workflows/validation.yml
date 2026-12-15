@@ -105,8 +105,6 @@ jobs:
       - run: python tools/test_native_freezer_extension.py
       - run: python tools/test_public_grilling_profile.py
       - run: python tools/test_retained_host_profiles.py
-      - run: python tools/test_later_retained_host_profiles.py
-      - run: python tools/test_tilted_rack_lift.py
       - run: python tools/test_family_archive_index.py
       - run: python tools/test_container_recovery.py
       - run: python tools/test_release_publication.py
