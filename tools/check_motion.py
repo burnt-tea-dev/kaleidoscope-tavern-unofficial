@@ -27,6 +27,6 @@ from check_shaker_first_person import check as check_shaker_first_person
 check_shaker_first_person(ROOT)
 assert not (ROOT/'runtime/RP/entity/player.entity.json').exists()
 version=read('release.json')['version']
-report={'version':version,'checks':'passed','cubeEdgePixels':4,'cardWidthPixels':8,'barrelFloatUnchanged':True,'shakerThirdLocalY':-3,'firstPersonAttachableUnchanged':False,'shakerJavaFrameConversion':True,'thirdPersonShakeIsolated':True,'creativeMetadataOwner':'tools/creative/catalog.py','tipsyMode':'yaw_adapter_unverified','exactJavaRoll':False,'aimChangesSlightly':True,'clientTested':False,'bdsTested':False,'simulatedPlayerTests':False}
+report={'version':version,'checks':'passed','cubeEdgePixels':4,'cardWidthPixels':8,'shakerThirdLocalY':-3,'firstPersonAttachableUnchanged':False,'shakerJavaFrameConversion':True,'thirdPersonShakeIsolated':True,'creativeMetadataOwner':'tools/creative/catalog.py','tipsyMode':'yaw_adapter_unverified','exactJavaRoll':False,'aimChangesSlightly':True,'clientTested':False,'bdsTested':False,'simulatedPlayerTests':False}
 (ROOT/f'docs/MOTION-STATIC-{version}.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 print(json.dumps(report,ensure_ascii=False))
