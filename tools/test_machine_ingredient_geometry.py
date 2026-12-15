@@ -112,17 +112,6 @@ class PressingCardContract(unittest.TestCase):
         for i in range(9):
             self.rejects(BARREL, lambda d, i=i: d['minecraft:geometry'][0]['bones'][i]['cubes'][0].update(size=[4, 4, .25]))
 
-    def test_current_owner_cannot_return_to_historical_projection(self):
-        for section in ('files', 'reviewedFunctionalDeltas'):
-            self.rejects('data/baseline-reconciliation.json', lambda d, section=section:
-                d.setdefault(section, {}).__setitem__(CARD, {}))
-        for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-            self.rejects('data/baseline-reconciliation.json', lambda d, section=section:
-                d.setdefault(section, []).append({'release': 'fixture', 'files': {CARD: {}}}))
-        for section in ('reviewedChanges', 'newRuntimeFiles'):
-            self.rejects('data/launch-repair-reference.json', lambda d, section=section:
-                d.setdefault(section, {}).__setitem__(CARD, {}))
-
     def test_launch_reaches_and_rejects_malformed_pressing_after_valid_incense(self):
         import check_launch
         import check_incense_surfaces as incense

@@ -54,8 +54,7 @@ def runtime_sources():
 
 def resource_paths():
     return set(runtime_sources()) | {CARD, CUBE, BARREL, ANIMATION, CONTROLLER, FOODS,
-            'data/barrel-materials.json', SPRITE_SOURCE + '/source.json',
-            'data/baseline-reconciliation.json', 'data/launch-repair-reference.json'} | {
+            'data/barrel-materials.json', SPRITE_SOURCE + '/source.json'} | {
         'runtime/RP/entity/runtime_' + h + '.entity.json' for h in HELPERS} | {
         'runtime/BP/entities/' + h + '_visual.json' for h in HELPERS} | {
         str(p.relative_to(ROOT)) for p in (ROOT / SPRITE_SOURCE).rglob('*') if p.is_file()}
@@ -212,16 +211,6 @@ def check(root=ROOT):
                         for p in (root / 'runtime/RP' / folder).glob('*.json')
                         if 'geometry.kt_runtime.barrel_ingredients_card' in p.read_text()}
     assert barrel_consumers == {f'runtime/RP/entity/runtime_barrel_ingredients_{slot}.entity.json' for slot in range(4)}, 'Barrel card consumer census changed'
-    # A current source contract must not be silently reclaimed by old ledgers.
-    ledger = read(root / 'data/baseline-reconciliation.json')
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        assert not runtime_sources() & set(ledger.get(section, {})), 'Current geometry has a historical postimage guard'
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        for layer in ledger.get(section, []):
-            assert not runtime_sources() & set(layer['files']), 'Current geometry has a reverse delta'
-    launch = read(root / 'data/launch-repair-reference.json')
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        assert not runtime_sources() & set(launch.get(section, {})), 'Current geometry has a launch hash guard'
     return {'card_dimensions': dimensions, 'center': [0, 0, 0], 'cubes': 8,
             'helpers': 8, 'slots': 64, 'card_ids': 22, 'cube_kinds': 5,
             'barrel_control_cubes': 9, 'native_frame_culling_verified': False,

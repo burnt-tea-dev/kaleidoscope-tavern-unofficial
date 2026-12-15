@@ -42,8 +42,14 @@ class BinaryStringMigrationTests(unittest.TestCase):
   duplicate=raw_field(8,b'a',raw_string(b'1'))+raw_field(8,b'a',raw_string(b'2'))
   cases=[duplicate,raw_field(9,b'list',b'\x08'+struct.pack('<i',-1)),
          raw_field(9,b'list',b'\x00'+struct.pack('<i',1)),
-         raw_field(7,b'array',struct.pack('<i',-1)),
-         raw_field(5,b'signalling_nan',struct.pack('<I',0x7f800001))]
+         raw_field(7,b'array',struct.pack('<i',-1))]
+  # A signalling NaN is lossy only where float32 unpack quiets it (CPython
+  # before 3.14). Either it is refused or its exact bytes are preserved.
+  snan=struct.pack('<I',0x7f800001)
+  if struct.pack('<f',struct.unpack('<f',snan)[0])!=snan:cases.append(raw_field(5,b'signalling_nan',snan))
+  else:
+   raw=b'\x0a\0\0'+raw_field(5,b'signalling_nan',snan)+b'\0'
+   self.assertEqual(transform(raw,{'private':'public'}),(raw,0))
   for payload in cases:
    with self.subTest(payload=payload),self.assertRaises(ValueError):transform(b'\x0a\0\0'+payload+b'\0',{'private':'public'})
   raw=self.fixture()

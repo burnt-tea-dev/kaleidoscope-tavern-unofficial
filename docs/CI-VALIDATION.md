@@ -13,22 +13,26 @@ decision and input paths to the run summary so skipped work is reviewable.
 
 | Changed input | Validation |
 | --- | --- |
-| Ordinary Markdown in `docs/`, top-level family instructions or named root documentation | Baseline and family regressions |
+| Ordinary Markdown in `docs/`, top-level family instructions or named root documentation | Baseline only |
 | Family lock/feedback or explicitly registered family tools, including `tools/family_update.py` and its package | Baseline and family regressions, including the update orchestrator tests |
 | Runtime, tests, fixtures, tools, data, SDK, art, manifests, dependency/CI configuration, baseline/release history, packaged release notes or any unrecognised path | Every validation job |
 
 This is an explicit input classification, not a blanket file-extension filter.
 For example, `tools/fixtures/reference.md` and packaged
 `docs/RELEASE-NOTES-*.md` still select all suites. Family orchestration fixtures
-are covered by the unconditional family-update regression discovery. New family
-tools that are not registered select all suites until their coverage is reviewed.
+are covered by the family-update regression discovery. New family tools that are
+not registered select all suites until their coverage is reviewed.
 
-`baseline` always checks the canonical release/history lock and runs baseline,
-family guard/bundle/saved-world/upstream-watch, CI-impact, release-CLI and bridge-project
-regressions. It discovers `tools/family_update/test_*.py` when the orchestrator is
-present. This small suite is retained even for prose changes.
+`baseline` always checks the canonical release/history lock, the release claim
+and the publication request. This small suite is retained even for prose changes.
 
-The existing check job IDs are preserved: `baseline`, `bridge`, `package`,
+`family` reads the `family` impact output and runs when family or runtime input
+changed. It runs the CI-impact, family guard/bundle/saved-world/upstream-watch
+and native actor recovery regressions, then discovers
+`tools/family_update/test_*.py` (deployment safety, about 80 seconds). It does
+not gate the runtime jobs.
+
+The existing check job IDs are preserved: `baseline`, `family`, `bridge`, `package`,
 `catalog`, `audit`, `efficiency`, `foundation`, `glassware-hit-basis`, `mechanics`,
 `scripts`, `native-persistence` and `tap-carriers`. Runtime jobs use explicit
 job conditions, so an inexpensive change completes with skipped jobs instead of
@@ -44,9 +48,12 @@ jobs. Identical checks have one owner:
 - `glassware-hit-basis` owns the pure hit-basis tests; `scripts` retains pickup
   core and adapter tests.
 - `package` reproduces storage geometry and rejects drift, then runs
-  `check_release.py --java-source ... --baseline ...` once. That aggregate
-  command passes the pins to both source checks and writes the same storage and
-  launch evidence. Its no-argument local entrypoint still runs every check.
+  `check_release.py --java-source ...` once. That aggregate command passes the
+  Java pin to both source checks and writes the same storage and launch
+  evidence. Its no-argument local entrypoint still runs every check. The
+  retired hash ledgers (`baseline-reconciliation`, `launch-repair-reference`,
+  `motion-source-reference`) and their pinned integration baseline are no
+  longer inputs; current domains are checked by their own contracts.
 
 The effect-bar test in `foundation` remains because its `LIQUOR_SOURCE` enables
 a cross-pack case that the standalone package check does not exercise.

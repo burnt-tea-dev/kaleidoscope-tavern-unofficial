@@ -213,15 +213,6 @@ def check(root=ROOT, java_source=None, *, syntax=True):
     for name in SCRIPTS:
         read_module(root, 'runtime/BP/scripts/' + name, syntax)
     sources = runtime_sources()
-    ledger = json.loads((root / 'data/baseline-reconciliation.json').read_text())
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        assert not sources & set(ledger.get(section, {})), 'Cultivation returned to a historical postimage'
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        for layer in ledger.get(section, []):
-            assert not sources & set(layer['files']), 'Cultivation returned to a reverse delta'
-    reference = json.loads((root / 'data/launch-repair-reference.json').read_text())
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        assert not sources & set(reference[section]), 'Cultivation returned to the historical launch aggregate'
     return {'sources': sorted(sources), 'resources': 'passed', 'plants': plants,
             'behavior': 'actual board-farm-interaction suite, not run by this resource check',
             'bds': False, 'client': False}

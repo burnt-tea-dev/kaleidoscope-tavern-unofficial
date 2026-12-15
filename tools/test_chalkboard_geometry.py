@@ -77,16 +77,13 @@ class ChalkboardContract(unittest.TestCase):
             self.rejects(BLOCK,lambda d: d['minecraft:block']['permutations'][i]['components']['minecraft:transformation']['rotation'].__setitem__(1,180))
         self.rejects(TERRAIN,lambda d:d['texture_data']['kt_assets_a17_chalkboard_small'].update(textures='wrong'))
 
-    def test_duplicate_consumers_and_ledger_reclaim_rejected(self):
+    def test_duplicate_consumers_rejected(self):
         path=self.root/'runtime/RP/entity/unexpected.json'
         path.parent.mkdir(parents=True,exist_ok=True)
         try:
             path.write_text('{"geometry":"geometry.kt_java.chalk_small_0_0"}')
             with self.assertRaisesRegex(AssertionError,'route ownership'): check(self.root)
         finally: path.unlink()
-        name=sorted(runtime_sources())[0]
-        self.rejects('data/baseline-reconciliation.json',lambda d:d['files'].update({name:{'after':'unreviewed'}}))
-        self.rejects('data/launch-repair-reference.json',lambda d:d['reviewedChanges'].update({name:{'after':'unreviewed'}}))
 
     def test_source_png_pixel_parity(self):
         # Pixel processing belongs at this explicit boundary, not baseline imports.

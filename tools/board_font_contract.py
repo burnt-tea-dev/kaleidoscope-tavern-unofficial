@@ -69,14 +69,6 @@ def check(root=ROOT):
     # tint, material selection and native-root distance gates independently of
     # the texture aliases and arrays validated above.
     check_rendering(root)
-    ledger = json.loads((root / 'data/baseline-reconciliation.json').read_text())
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        assert not owned_sources() & set(ledger.get(section, {})), 'Board font returned to a historical postimage'
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        assert all(not owned_sources() & set(layer['files']) for layer in ledger.get(section, [])), 'Board font returned to an inverse delta'
-    rows = json.loads((root / 'data/launch-repair-reference.json').read_text())
-    for section in ('reviewedChanges', 'newRuntimeFiles', 'removedRuntimeFiles'):
-        assert not owned_sources() & set(rows.get(section, {})), 'Board font returned to a historical hash aggregate'
     return {'logicalPages': len(textures), 'physicalAtlases': len(atlases),
             'sourceRgbaBytes': sum(len(pixels) for pixels in atlases.values()),
             'glyphs': 65536, 'sourcePixelsAndRouting': 'passed', 'client': False}

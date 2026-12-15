@@ -580,7 +580,8 @@ class RetentionTests(unittest.TestCase):
         self.modify(self.c, 'production-before/backup-receipt.json', lambda value: value.update(world=str(world)))
         state, backup, receipt = pool / 'backup-state.json', pool / 'newest/world', pool / 'newest/receipt.json'
         self.write(state, {'backup_roots': [str(self.root), str(pool)], 'protected_worlds': [str(world.parent)],
-                           'current': {'backup': str(self.c / 'production-snapshot'), 'aliases': []}, 'pending_retirement': []})
+                           'current': [{'world': str(world.resolve()), 'backup': str(self.c / 'production-snapshot'),
+                                        'aliases': [], 'pending_retirement': []}]})
         capture(world, backup, receipt)
         adopt(state, backup, receipt)
         return state, backup, receipt
@@ -608,9 +609,9 @@ class RetentionTests(unittest.TestCase):
         ledger = state.with_suffix('.retired.jsonl')
         original_ledger = ledger.read_bytes()
         changes = [
-            ('another world', lambda: self.modify(state.parent, state.name, lambda value: value['current'].update(world='/other/world'))),
+            ('another world', lambda: self.modify(state.parent, state.name, lambda value: value['current'][0].update(world='/other/world'))),
             ('old cutoff', lambda: self.modify(receipt.parent, receipt.name, lambda value: value.update(recorded_at='2026-09-01T00:00:00+00:00'))),
-            ('pending rotation', lambda: self.modify(state.parent, state.name, lambda value: value.update(pending_retirement=['/previous/backup']))),
+            ('pending rotation', lambda: self.modify(state.parent, state.name, lambda value: value['current'][0].update(pending_retirement=['/previous/backup']))),
             ('missing native db marker', lambda: self.modify(receipt.parent, receipt.name, lambda value: value['files'].pop('db/CURRENT'))),
             ('no normal handoff', lambda: ledger.write_text('')),
         ]

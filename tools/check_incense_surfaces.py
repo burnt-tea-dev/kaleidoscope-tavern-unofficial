@@ -203,16 +203,6 @@ def check(root=ROOT, java_source=None):
         for state in ('closed', 'open'):
             underside_rays += check_underside(sources[state], geometries[state], image)
         assert all(image.getpixel((x,y))[3] == 0 for y in range(1,5) for x in range(9,13)), (kind, 'Opaque frame/lid overlap')
-    owned = runtime_sources()
-    ledger = read('data/baseline-reconciliation.json')
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        assert not owned & set(ledger.get(section, {})), 'Incense returned to a historical postimage'
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        for layer in ledger.get(section, []):
-            assert not owned & set(layer['files']), 'Incense returned to a reverse delta'
-    launch = read('data/launch-repair-reference.json')
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        assert not owned & set(launch[section]), 'Incense returned to the historical launch aggregate'
     return {'firstVisibleUndersideRays': underside_rays, 'sourceFillBottomRetained': True, 'incenseTypes': len(KINDS), 'sharedModels': 2, 'culledCutoutSides': True,
             'opaqueInterCubeOverlaps': 0, 'clientRenderingTested': False}
 

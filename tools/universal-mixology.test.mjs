@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ExtensionRegistry} from '../runtime/BP/scripts/core/registry.js';
-import {inputSnapshot,emptyShaker,addInput,finishShake,serveShaker,signaturePayload} from '../runtime/BP/scripts/core/mixology.js';
+import {inputSnapshot,emptyShaker,addInput,finishShake,serveShaker,signaturePayload,timingBand,mergeEffects} from '../runtime/BP/scripts/core/mixology.js';
 import {JAVA_COLOR_RGB,COLOR_TAG_PREFIX} from '../runtime/BP/scripts/core/mixology-categories.js';
 const N='future_pack:',tag=name=>COLOR_TAG_PREFIX+name;
 const recipe=(ingredients,id='result')=>({id:N+id,kind:'shaker',ingredients,output:{item:N+id}});
@@ -92,4 +92,14 @@ test('release/serving use the current Java catalogue rather than stale input eff
  r.install(data(JAVA_COLOR_RGB.red,10));let state=emptyShaker();for(let i=0;i<3;i++)state=addInput(state,N+'drink',r);
  r.install(data(JAVA_COLOR_RGB.blue,20));const mixed=finishShake(state,70,undefined,r);assert.equal(mixed.result.payload.color,JAVA_COLOR_RGB.blue);assert.equal(mixed.result.payload.effects[0].duration,72);
  r.install(data(JAVA_COLOR_RGB.green,30));const served=serveShaker(mixed,r);assert.equal(served.result.payload.color,JAVA_COLOR_RGB.green);assert.equal(served.result.payload.effects[0].duration,108);assert.equal(state.slots[0].color,JAVA_COLOR_RGB.red);
+});
+test('shake release bands follow Java ShakerItem.releaseUsing tick boundaries',()=>{
+ // Java: <19 nothing, <69 mystery, <89 signature, <99 hand recipe, otherwise mystery.
+ for(const [ticks,band] of [[0,'abort'],[18,'abort'],[19,'mystery'],[68,'mystery'],[69,'signature'],[88,'signature'],[89,'recipe'],[98,'recipe'],[99,'mystery'],[110,'mystery']])
+  assert.equal(timingBand(ticks),band,'ticks '+ticks);
+});
+test('merged signature effects sum durations and keep the strongest amplifier and chance like CocktailEffectHelper',()=>{
+ const e=(effect,duration,amplifier,probability)=>({effect,duration,amplifier,probability});
+ const merged=mergeEffects([e('minecraft:speed',10,2,.25),e('minecraft:speed',5,0,.75),e('minecraft:speed',1,1,.5),e('minecraft:haste',7,0,.4)]);
+ assert.deepEqual(merged,[e('minecraft:speed',19,2,.75),e('minecraft:haste',8,0,.4)]);
 });

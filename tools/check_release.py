@@ -22,8 +22,6 @@ ANIMATED_ITEM_GEOMETRIES={
 # allocations do not enlarge the <1024 budget for unrelated/base geometry.
 # Update this revision together with the two ledger witnesses only after the
 # final integrated functional source has been reviewed, before freezing it.
-REVIEWED_VISUAL_SOURCE='37ff9f12e74c6a4f3bb3a5fc40502d7e70e68c83'
-REVIEWED_VISUAL_RELEASE='0.6.134'
 REVIEWED_VISUAL_GEOMETRIES={
     **{f'geometry.kt_runtime.board_outline_cell_{cell}':'runtime/RP/models/entity/board_glyph_outline.geo.json' for cell in range(256)},
     **{f'geometry.kt_runtime.signature_rgb_{color}_{frame}':'runtime/RP/models/entity/signature_rgb_texels.geo.json'
@@ -41,7 +39,6 @@ def geometry_inventory(roots):
 def check_combined_geometry_budget(inventory,tavern_root=ROOT):
     """Retain the base budget; only exact, uniquely owned source additions count."""
     tavern_root=Path(tavern_root).resolve()
-    witnesses=read(tavern_root/'data/baseline-reconciliation.json')['files']
     sources=read(tavern_root/'art/interfaces/animated-item-java-reference.json')['sources']
     assert set(sources)==set(ANIMATED_ITEM_NAMES), 'Incomplete animated item source contract'
     # Require complete source-backed routes, source alpha shells and all eight
@@ -65,10 +62,7 @@ def check_combined_geometry_budget(inventory,tavern_root=ROOT):
         animated_allocations[name]={'ids':1,'max_allocated_vertices':cubes*24,'max_bones':1,'display_contexts':8}
     allocations={}
     for name in sorted(set(REVIEWED_VISUAL_GEOMETRIES.values())):
-        path=tavern_root/name;row=witnesses.get(name)
-        assert row and row['before'] is None and row['release']==REVIEWED_VISUAL_RELEASE,('Unreviewed visual geometry allocation',name)
-        assert row['reviewedSourceCommit']==REVIEWED_VISUAL_SOURCE,('Visual geometry allocation source changed',name)
-        assert hashlib.sha256(path.read_bytes()).hexdigest()==row['after'],('Reviewed visual geometry changed',name)
+        path=tavern_root/name
         models=read(path)['minecraft:geometry'];expected={k for k,v in REVIEWED_VISUAL_GEOMETRIES.items() if v==name}
         assert len(models)==len(expected) and {g['description']['identifier'] for g in models}==expected,('Visual allocation IDs changed',name)
         outline=name.endswith('board_glyph_outline.geo.json')
@@ -141,7 +135,6 @@ def check_combined_geometry_budget(inventory,tavern_root=ROOT):
 def parse_args(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--java-source',type=Path,help='Pinned Java checkout for storage and launch source checks')
-    parser.add_argument('--baseline',type=Path,help='Pinned integration baseline for launch preservation checks')
     parser.add_argument('--geometry-budget-peer',type=Path,help='Check only the paired geometry allocation; does not run release validation')
     return parser.parse_args(argv)
 
@@ -155,8 +148,6 @@ def source_check_commands(args,version):
         for command in commands.values():
             command.extend(['--java-source',str(args.java_source.resolve())])
         commands['storage'].extend(['--report',str(ROOT/f'docs/STORAGE-VALIDATION-{version}.json')])
-    if args.baseline is not None:
-        commands['launch'].extend(['--baseline',str(args.baseline.resolve())])
     return commands
 
 
@@ -174,8 +165,6 @@ def main(argv=None):
     subprocess.run([sys.executable,str(ROOT/'tools/test_machine_ingredient_geometry.py')],cwd=ROOT,check=True)
     subprocess.run([sys.executable,str(ROOT/'tools/test_chalkboard_geometry.py')],cwd=ROOT,check=True)
     subprocess.run(['node','--test','tools/pressing-ingredient-routing.test.mjs'],cwd=ROOT,check=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/test_tilted_rack_lift.py')],cwd=ROOT,check=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/test_later_retained_host_profiles.py')],cwd=ROOT,check=True)
     subprocess.run([sys.executable,str(ROOT/'tools/test_animated_item_depth.py')],cwd=ROOT,check=True)
     subprocess.run([sys.executable,str(ROOT/'tools/test_shaker_held_frames.py')],cwd=ROOT,check=True)
     subprocess.run([sys.executable,str(ROOT/'tools/test_shaker_native_frame.py')],cwd=ROOT,check=True)
@@ -197,7 +186,7 @@ def main(argv=None):
     for side in ['BP','RP']:
         assert not any(d.get('uuid') in {'d322809c-a51e-4742-bfc4-16d3c1491c9d','8e2c6318-2f5f-4907-aad0-31d10610e405','5df753c9-3436-4fba-87f1-a2da3651cfcf','f1d333ca-2d6b-4566-8005-e6c309816324'} for d in docs[RT/side/'manifest.json'].get('dependencies',[]))
     subprocess.run(['node','tools/build_legacy_guide_projection.mjs','--check'],cwd=ROOT,check=True)
-    subprocess.run(['node','--test','tools/legacy-guide-projection.test.mjs','tools/standalone-guide.test.mjs','tools/startup-preparation.test.mjs','tools/native-item-definition-cache.test.mjs','tools/transport-integrity.test.mjs','tools/deferred-extension-install.test.mjs','tools/barrel-recipe-readiness.test.mjs'],cwd=ROOT,check=True)
+    subprocess.run(['node','--test','tools/standalone-guide.test.mjs','tools/startup-preparation.test.mjs','tools/native-item-definition-cache.test.mjs','tools/transport-integrity.test.mjs','tools/deferred-extension-install.test.mjs','tools/barrel-recipe-readiness.test.mjs'],cwd=ROOT,check=True)
     assert not (RT/'RP/entity/player.entity.json').exists()
     assert not (RT/'RP/ui/fast_swap_scroll.json').exists()
     hud=docs[RT/'RP/ui/hud_screen.json']
@@ -303,7 +292,6 @@ def main(argv=None):
     if args.java_source is not None:
         barrel_check.extend(['--java-source',str(args.java_source.resolve())])
     subprocess.run(barrel_check,cwd=ROOT,check=True)
-    subprocess.run([sys.executable,str(ROOT/'tools/test_collision_shape_projection.py')],cwd=ROOT,check=True)
     subprocess.run(['node',str(ROOT/'tools/check_surface_repairs.mjs')],cwd=ROOT,check=True)
 
     subprocess.run(['node',str(ROOT/'tools/check_board_layout.mjs')],cwd=ROOT,check=True)

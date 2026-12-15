@@ -8,7 +8,7 @@ import re
 import subprocess
 
 
-# These tools are covered by the unconditional baseline/family test job.
+# These tools are covered by the family job, which runs for family or runtime input.
 FAMILY_TOOLS = {
     f"tools/{name}.py"
     for name in (
@@ -106,7 +106,7 @@ def main():
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a") as stream:
             stream.write(f"CI impact: {result['reason']}.\n\n")
-            stream.write("Baseline and family regressions always run. ")
+            stream.write("Baseline always runs; family regressions run for family or runtime input. ")
             stream.write("All runtime jobs run.\n" if result["runtime"] else "Runtime jobs are explicitly skipped.\n")
             stream.write("\n```json\n" + json.dumps(result, indent=2) + "\n```\n")
 

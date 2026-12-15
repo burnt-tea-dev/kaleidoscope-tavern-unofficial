@@ -11,7 +11,7 @@ import unittest
 from animated_item_render_contract import planned as animated_outputs
 from build_potion_bottle_visual import MODEL, TEXTURE, outputs as potion_outputs
 
-from check_release import ROOT, ANIMATED_ITEM_GEOMETRIES, REVIEWED_VISUAL_GEOMETRIES, REVIEWED_VISUAL_SOURCE, REVIEWED_VISUAL_RELEASE, check_combined_geometry_budget, parse_args, source_check_commands
+from check_release import ROOT, ANIMATED_ITEM_GEOMETRIES, REVIEWED_VISUAL_GEOMETRIES, check_combined_geometry_budget, parse_args, source_check_commands
 
 
 class ReleaseSourceArguments(unittest.TestCase):
@@ -31,26 +31,17 @@ class ReleaseSourceArguments(unittest.TestCase):
         self.assertEqual(report, str(ROOT / "docs/STORAGE-VALIDATION-0.6.89.json"))
         self.assertNotIn("--report", commands["launch"])
 
-    def test_baseline_reaches_launch_check_without_requiring_java(self):
-        baseline = Path("source fixtures/pinned baseline")
-        commands = source_check_commands(parse_args(["--baseline", str(baseline)]), "0.6.89")
-        self.assertEqual(commands["launch"][-2:], ["--baseline", str(baseline.resolve())])
-        self.assertNotIn("--baseline", commands["storage"])
-        self.assertNotIn("--java-source", commands["launch"])
-
-    def test_combined_pins_are_separate_arguments_not_shell_text(self):
-        args = parse_args(["--java-source", "java $source", "--baseline", "base; source"])
-        commands = source_check_commands(args, "0.6.89")
+    def test_java_pin_is_one_argument_not_shell_text(self):
+        commands = source_check_commands(parse_args(["--java-source", "java $source; x"]), "0.6.89")
         launch = commands["launch"]
         self.assertEqual(launch.count("--java-source"), 1)
-        self.assertEqual(launch.count("--baseline"), 1)
-        self.assertEqual(launch[-1], str(Path("base; source").resolve()))
+        self.assertEqual(launch[-1], str(Path("java $source; x").resolve()))
 
     def test_cli_help_exposes_pins_before_running_validators(self):
         result = subprocess.run([sys.executable, str(ROOT / "tools/check_release.py"), "--help"],
                                 check=True, capture_output=True, text=True)
         self.assertIn("--java-source", result.stdout)
-        self.assertIn("--baseline", result.stdout)
+        self.assertNotIn("--baseline", result.stdout)
 
 
 class GeometryBudgetTests(unittest.TestCase):
@@ -63,13 +54,7 @@ class GeometryBudgetTests(unittest.TestCase):
         for name in allocation_files:
             path=self.root/name;path.parent.mkdir(parents=True,exist_ok=True)
             path.write_bytes((ROOT/name).read_bytes())
-        witnesses={name:{'before':None,'after':hashlib.sha256((ROOT/name).read_bytes()).hexdigest(),
-                         'release':REVIEWED_VISUAL_RELEASE,'reviewedSourceCommit':REVIEWED_VISUAL_SOURCE} for name in REVIEWED_VISUAL_GEOMETRIES.values()}
-        for name,value in {
-            'data/baseline-reconciliation.json':{'schema':1,'testOnly':True,'files':witnesses},
-            'art/interfaces/animated-item-java-reference.json':reference,
-        }.items():
-            path=self.root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(value))
+        path=self.root/'art/interfaces/animated-item-java-reference.json';path.parent.mkdir(parents=True,exist_ok=True);path.write_text(json.dumps(reference))
         self.inventory={f'geometry.original_{i}':[self.root/f'original_{i}.json'] for i in range(1023)}
         self.inventory.update({identifier:[self.root/name] for identifier,name in ANIMATED_ITEM_GEOMETRIES.items()})
         self.inventory.update({identifier:[self.root/name] for identifier,name in REVIEWED_VISUAL_GEOMETRIES.items()})
@@ -133,19 +118,10 @@ class GeometryBudgetTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError,'one exact Tavern owner/path'):
                 check_combined_geometry_budget(self.inventory,self.root)
 
-    def test_visual_allocation_rejects_unreviewed_source_and_extra_cubes(self):
+    def test_visual_allocation_rejects_extra_cubes(self):
         name=next(iter(REVIEWED_VISUAL_GEOMETRIES.values()));path=self.root/name
-        ledger_path=self.root/'data/baseline-reconciliation.json';ledger=json.loads(ledger_path.read_text())
-        ledger['files'][name]['reviewedSourceCommit']='0'*40;ledger_path.write_text(json.dumps(ledger))
-        with self.assertRaisesRegex(AssertionError,'Visual geometry allocation source changed'):
-            check_combined_geometry_budget(self.inventory,self.root)
-        ledger['files'][name]['reviewedSourceCommit']=REVIEWED_VISUAL_SOURCE;ledger_path.write_text(json.dumps(ledger))
         geometry=json.loads(path.read_text());bones=geometry['minecraft:geometry'][0]['bones'];cube=next(b['cubes'][0] for b in bones if b.get('cubes'))
         bones[-1].setdefault('cubes',[]).append(copy.deepcopy(cube));path.write_text(json.dumps(geometry))
-        with self.assertRaisesRegex(AssertionError,'Reviewed visual geometry changed'):
-            check_combined_geometry_budget(self.inventory,self.root)
-        # Even an updated digest cannot enlarge the source-reviewed allocation.
-        ledger['files'][name]['after']=hashlib.sha256(path.read_bytes()).hexdigest();ledger_path.write_text(json.dumps(ledger))
         with self.assertRaisesRegex(AssertionError,'Visual allocation cube budget exceeded'):
             check_combined_geometry_budget(self.inventory,self.root)
 

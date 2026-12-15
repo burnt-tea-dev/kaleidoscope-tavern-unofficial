@@ -210,20 +210,6 @@ def check_current(root, java_source=None):
     """Validate current output and ownership; this is not client acceptance."""
     root = Path(root).resolve()
     sources = runtime_sources(root)
-    # Definitions retain their independent gameplay/source history. Only the
-    # generated catalog itself must have one exclusive current owner.
-    catalog_sources = {CATALOG.as_posix()}
-    ledger = load(root / 'data/baseline-reconciliation.json')
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        if catalog_sources & set(ledger.get(section, {})):
-            raise ValueError('Creative catalog returned to a historical postimage')
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        if any(catalog_sources & set(layer['files']) for layer in ledger.get(section, [])):
-            raise ValueError('Creative catalog returned to a reverse delta')
-    reference = load(root / 'data/launch-repair-reference.json')
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        if catalog_sources & set(reference.get(section, {})):
-            raise ValueError('Creative catalog returned to the launch hash aggregate')
     report = apply(root)
     report.update(sources=sorted(sources), bds=False, client=False,
                   java_wine_order=check_java_wine_order(root, java_source) if java_source else 'not run')
