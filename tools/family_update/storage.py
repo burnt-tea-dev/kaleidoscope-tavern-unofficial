@@ -55,8 +55,34 @@ def require_space(output, stage, additional=0):
     return {'stage': stage, 'available_bytes': free, 'required_bytes': required}
 
 
+def mount_table():
+    """(device, path inside that filesystem, mount point) for every current mount."""
+    rows = []
+    for line in Path('/proc/self/mountinfo').read_text().splitlines():
+        device, inside, point = line.split()[2:5]
+        for escaped, actual in [('\\040', ' '), ('\\011', '\t'), ('\\012', '\n'), ('\\134', '\\')]:
+            inside, point = inside.replace(escaped, actual), point.replace(escaped, actual)
+        rows.append((device, Path(inside), Path(point)))
+    return rows
+
+
+def mount_names(path, table=None):
+    """Every absolute name of path, because resolve() does not cross bind mounts."""
+    path = Path(path)
+    table = mount_table() if table is None else table
+    names = {path}
+    holders = [row for row in table if path.is_relative_to(row[2])]
+    if holders:
+        # The deepest mount holds the path; a later row covers an earlier one.
+        device, inside, point = max(reversed(holders), key=lambda row: len(row[2].parts))
+        actual = inside / path.relative_to(point)
+        names.update(other_point / actual.relative_to(other_inside) for other, other_inside, other_point in table
+                     if other == device and actual.is_relative_to(other_inside))
+    return names
+
+
 def assert_idle(engine, proc_root=Path('/proc')):
-    prefix = str(engine.resolve())
+    prefixes = [str(name) for name in mount_names(engine.resolve())]
     for process in proc_root.glob('[0-9]*'):
         if process.name == str(os.getpid()):
             continue
@@ -65,7 +91,7 @@ def assert_idle(engine, proc_root=Path('/proc')):
                 target = os.readlink(entry)
             except OSError:
                 continue
-            if target == prefix or target.startswith(prefix + '/'):
+            if any(target == prefix or target.startswith(prefix + '/') for prefix in prefixes):
                 raise RuntimeError('QA engine still has an active process: ' + process.name)
 
 

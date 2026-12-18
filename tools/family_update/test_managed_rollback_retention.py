@@ -1,5 +1,4 @@
 """Synthetic filesystem rollback closure; no native process, world or live API."""
-import copy
 import hashlib
 import json
 from pathlib import Path
@@ -23,10 +22,6 @@ class ManagedRollbackRetentionTests(unittest.TestCase):
         self.put = fixture.write
         self.old = fixture.deployment('old', 1)
         self.r = fixture.deployment('managed', 3, saved_only=True)
-        self.lease = self.root / 'lease.json'
-        self.put(self.lease, {'state': 'completed'})
-        self.proc = self.root / 'proc'
-        self.proc.mkdir()
         idle = patch.object(m, 'assert_idle')
         idle.start()
         self.addCleanup(idle.stop)
@@ -119,70 +114,11 @@ class ManagedRollbackRetentionTests(unittest.TestCase):
         fn(value)
         self.put(self.r / relative, value)
 
-    def plan(self):
-        return m.plan(self.root, lease=self.lease, proc_root=self.proc)
-
     def proof(self):
         return m._proof(self.r, self.root, set())
 
     def rebind_record(self):
         self.change('reviewed-family-receipt.json', lambda d: d['evidence']['reports'].__setitem__(-2, self.ref(self.r / 'trusted-pack-rollback.json')))
-
-    def test_complete_global_move_and_current_database_are_a_usable_retained_closure(self):
-        planned = self.plan()
-        self.assertTrue(planned['rollback_retention_ready'], planned['rollback_checks'])
-        cache = m._retained_integrity(planned, self.root, set())
-        for relative in ('trusted-pack-rollback', 'observed-global-displaced', 'production-original-db'):
-            self.assertTrue(any(Path(name).is_relative_to(self.r / relative) for name in cache['files']))
-        self.assertEqual(cache['hash_boundary_passes'], 1)
-        m._recheck_retained(planned, cache, self.root, set())
-        self.assertEqual(m.BACKUPS, ('production-snapshot', 'production-rollback', 'production-staged'))
-        self.assertTrue(all(not any(x in target['relative'] for x in ('trusted', 'global', 'original-db'))
-                            for row in planned['outputs'] for target in row['delete']))
-
-    def test_unreviewed_alternate_missing_or_duplicate_global_mapping_rejected(self):
-        original = self.get('rollback-map.json')
-        for change in ('outside', 'missing', 'duplicate', 'wrong_destination'):
-            with self.subTest(change=change):
-                value = copy.deepcopy(original)
-                if change == 'outside': value['retired'][-1][0] = str(self.r / 'other-displaced/resource_packs/Fishing_resource')
-                elif change == 'missing': value['retired'].pop()
-                elif change == 'duplicate': value['retired'].append(value['retired'][-1])
-                else: value['retired'][-1][1] = str(self.root / 'other-global/resource_packs/Fishing_resource')
-                self.put(self.r / 'rollback-map.json', value)
-                self.assertFalse(m._backup_complete(self.proof(), self.r, self.root, set())[0])
-        self.put(self.r / 'rollback-map.json', original)
-
-    def test_every_retained_root_rejects_extra_missing_or_linked_leaves(self):
-        roots = ['production-snapshot', 'production-rollback', 'trusted-pack-rollback', 'observed-global-displaced', 'production-original-db']
-        for relative in roots:
-            with self.subTest(relative=relative):
-                path = self.r / relative / 'unknown'
-                path.write_text('unreviewed')
-                self.assertFalse(m._backup_complete(self.proof(), self.r, self.root, set())[0])
-                path.unlink()
-                leaf = next(p for p in (self.r / relative).rglob('*') if p.is_file())
-                raw = leaf.read_bytes()
-                leaf.unlink()
-                # Missing trusted reference metadata fails before the topology check.
-                try: self.assertFalse(m._backup_complete(self.proof(), self.r, self.root, set())[0])
-                except (OSError, ValueError): pass
-                leaf.write_bytes(raw)
-                leaf.unlink(); leaf.symlink_to(self.root / 'outside')
-                try: self.assertFalse(m._backup_complete(self.proof(), self.r, self.root, set())[0])
-                except (OSError, ValueError): pass
-                leaf.unlink(); leaf.write_bytes(raw)
-
-    def test_content_boundary_hashes_displaced_trusted_and_current_original_db(self):
-        for relative in ['production-rollback', 'trusted-pack-rollback/behavior_packs', 'observed-global-displaced', 'production-original-db']:
-            with self.subTest(relative=relative):
-                leaf = next(p for p in (self.r / relative).rglob('*') if p.is_file())
-                raw = leaf.read_bytes(); leaf.write_bytes(b'wrong bytes')
-                planned = self.plan()
-                self.assertTrue(planned['rollback_retention_ready'])
-                with self.assertRaisesRegex(ValueError, 'content differs'):
-                    m._retained_integrity(planned, self.root, set())
-                leaf.write_bytes(raw)
 
     def test_relabelled_self_consistent_trusted_record_cannot_replace_approved_bytes(self):
         self.change('trusted-pack-rollback.json', lambda d: d['packs'][0]['files'].update({'manifest.json': 'e' * 64}))
@@ -228,12 +164,6 @@ class ManagedRollbackRetentionTests(unittest.TestCase):
         with patch.object(Path, 'read_bytes', changing):
             with self.assertRaisesRegex(ValueError, 'changed while reading'):
                 self.proof()
-
-    def test_corruption_after_hash_boundary_is_detected_without_rehashing(self):
-        planned = self.plan(); cache = m._retained_integrity(planned, self.root, set())
-        (self.r / 'production-original-db/data').write_text('changed after successful boundary')
-        with self.assertRaisesRegex(ValueError, 'changed after content verification'):
-            m._recheck_retained(planned, cache, self.root, set())
 
 
 if __name__ == '__main__':

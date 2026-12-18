@@ -589,7 +589,7 @@ def plan(root, context, comparison_cache=None, retire_diagnostics=None):
     guards, lease = retention._context(context['protected'], context['lease'], context['references'])
     # Explicit lists can only retire non-deployment probes. Do not rescan/hash
     # unrelated old deployment/rollback evidence to retire those diagnostics.
-    deployments = ({'outputs': [], 'newest_retained': []} if review is not None
+    deployments = ({'outputs': []} if review is not None
                    else retention.plan(root, **context))
     retired = {r['output']: r for r in deployments['outputs']
                if r['state'] in {'already_retired', 'no_remaining_copies'}}
@@ -657,7 +657,6 @@ def plan(root, context, comparison_cache=None, retire_diagnostics=None):
             'reviewed_retirements': review,
             'estimated_allocated_bytes': sum(t.get('selected_allocated_bytes', t['allocated_bytes'])
                                             for r in selected for t in r['targets']),
-            'newest_retained': deployments['newest_retained'],
             'disk_before': retention._disk(root), 'worlds_sources_logs_reports_removed': False}
 
 
