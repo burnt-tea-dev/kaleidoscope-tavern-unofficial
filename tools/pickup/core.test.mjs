@@ -128,6 +128,14 @@ test('native destruction expands a grouped give into original stacks and retires
  assert.deepEqual(plan.outputs.slice(1).map(x=>x.stack.meta.name),[0,1,2,3].map(i=>'酒瓶 '+i));
  plan.apply();plan.finish();assert.equal(f.entities.size,0);assert.equal(f.map.size,0);
 });
+test('finish never retires the occupied helper when an emptying plan was not applied or was rolled back',()=>{
+ for(const settle of [()=>{},plan=>{plan.apply();plan.rollback();}]){
+  const f=fixture(),ids=fill(f,2),helper=[...f.entities.values()][0],plan=f.plan({oldIds:ids,nextIds:[],give:[{id:wine,count:2}]});
+  settle(plan);plan.finish();
+  assert(helper.isValid);assert.equal(f.entities.size,1);
+  assert.deepEqual(f.storage.read({key:f.key,dimension:f.dimension,position:f.position,ids}).items.slice(0,2).map(x=>x.meta.name),['酒瓶 0','酒瓶 1']);
+ }
+});
 test('ledger reload uses persisted entity identity, not a process-only cache',()=>{
  const f=fixture(),ids=fill(f,2),again=new NativeItemStorage({backend:f.backend,findEntity:id=>f.entities.get(id),createEntity(){throw Error('must not respawn');},makeStack:make});
  const read=again.read({key:f.key,dimension:f.dimension,position:f.position,ids});assert.equal(read.items[1].meta.name,'酒瓶 1');

@@ -192,8 +192,10 @@ class NetherRepairTests(unittest.TestCase):
             self.reject_without_writes('owner', owner)
 
     def test_expiry_authorization_and_limited_inventory_are_required(self):
+        # Since #654 an exact reviewed profile does not expire by calendar; an
+        # edited date is a different, unreviewed declaration.
         self.spec['expires'] = '2000-01-01'
-        self.reject_without_writes('expired')
+        self.reject_without_writes('exact reviewed profile')
         self.spec['expires'] = '2099-01-01'
         self.spec['authorization'] = ' '
         self.reject_without_writes('metadata')

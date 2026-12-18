@@ -17,7 +17,6 @@ class IncenseSurfaces(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         paths = set(contract.runtime_sources()) | {
-            'data/baseline-reconciliation.json', 'data/launch-repair-reference.json',
             'runtime/RP/textures/terrain_texture.json',
             'data/incense-surfaces/source.json', 'data/incense-surfaces/java-closed.json',
             'data/incense-surfaces/java-open.json',
@@ -214,17 +213,6 @@ class IncenseSurfaces(unittest.TestCase):
         self.change('runtime/BP/blocks/catnip_incense.json', lambda d: d['minecraft:block']['permutations'][0]['components']['minecraft:geometry'].update(identifier='geometry.unrelated'))
         with self.assertRaises(AssertionError):
             contract.check(self.root)
-
-    def test_retired_projection_cannot_return(self):
-        name = 'runtime/RP/models/entity/incense_closed.geo.json'
-        self.change('data/baseline-reconciliation.json', lambda d: d['reviewedAssetDeltaLayers'].append({'release': 'obsolete', 'files': {name: {}}}))
-        with self.assertRaisesRegex(AssertionError, 'Incense returned to a reverse delta'):
-            contract.check(self.root)
-
-    def test_current_owner_is_not_reconstructed(self):
-        from baseline_reference import previous_bytes
-        for name in contract.runtime_sources():
-            self.assertEqual(previous_bytes(contract.ROOT, contract.ROOT/name), (contract.ROOT/name).read_bytes())
 
 
 if __name__ == '__main__':

@@ -164,15 +164,6 @@ def check(root=ROOT, *, syntax=True, localization=True):
     localization_result = check_localization(root) if localization else 'not run'
 
     sources = runtime_sources()
-    ledger = json.loads((root / 'data/baseline-reconciliation.json').read_text())
-    for section in ('files', 'reviewedFunctionalDeltas'):
-        assert not sources & set(ledger.get(section, {})), 'Current extension owner returned to a historical postimage'
-    for section in ('reviewedFunctionalDeltaLayers', 'reviewedAssetDeltaLayers'):
-        for layer in ledger.get(section, []):
-            assert not sources & set(layer['files']), 'Current extension owner returned to a reverse delta'
-    reference = json.loads((root / 'data/launch-repair-reference.json').read_text())
-    for section in ('reviewedChanges', 'newRuntimeFiles'):
-        assert not sources & set(reference[section]), 'Current extension owner returned to the launch hash aggregate'
     pickup = json.loads((root / 'data/pickup-pick-baseline.json').read_text())
     prefixes = json.loads((root / 'data/pick-block-prefixes.json').read_text())
     assert not sources & (set(pickup['files']) | set(prefixes)), 'Current extension owner returned to the pickup hash aggregate'

@@ -30,27 +30,31 @@ def fingerprint(root):
  digest=hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(',',':')).encode()).hexdigest()
  return {'sha256':digest,'files':len(rows)},rows
 
+# Tavern release tokens outside the manifests. Each must name exactly the
+# current release once; the manifests are checked with the owned UUIDs below.
+TAVERN_RELEASE_TOKENS={
+ 'runtime/BP/scripts/data/cookery-guide-payload.js':lambda version:'"version": '+json.dumps(version),
+ 'runtime/BP/scripts/data/build-version.js':lambda version:"BUILD_VERSION='"+version+"-baseline.1'",
+}
+
 def validate_release_projections(config):
- # These four existing Tavern guards bind every authored release token. Run
- # them before hashing or claiming an identity; generic fixture packs keep
- # their original manifest-only contract.
+ # Bind every authored Tavern release token before hashing or claiming an
+ # identity; generic fixture packs keep their manifest-only contract.
  if config.get('repository')!='casama233/kaleidoscope-tavern-unofficial':return
- from baseline_reference import version_projection
- expected={
-  'runtime/BP/manifest.json':'owned_manifest',
-  'runtime/RP/manifest.json':'owned_manifest',
-  'runtime/BP/scripts/data/cookery-guide-payload.js':'payload_version',
-  'runtime/BP/scripts/data/build-version.js':'build_identity',
- }
- try:specs=read(ROOT/'data/baseline-reconciliation.json')['releaseVersionProjections']
- except (OSError,KeyError,ValueError) as error:fail('Tavern release version projections missing: '+str(error))
- for name,kind in expected.items():
+ version=config['version'];current='.'.join(map(str,version))
+ owned={pack['uuid'] for pack in config['packs'].values()}
+ for side,relative in config['runtime'].items():
+  name=relative+'/manifest.json'
   try:
-   spec=specs[name]
-   if spec['kind']!=kind:fail('Tavern release version projection kind differs: '+name)
-   version_projection(ROOT,name,(ROOT/name).read_bytes(),spec)
-  except (OSError,KeyError,ValueError,AssertionError) as error:
-   fail('Tavern release version projection invalid: '+name+': '+str(error))
+   manifest=read(ROOT/name)
+   versions=[manifest['header']['version'],*(m['version'] for m in manifest['modules']),
+             *(d['version'] for d in manifest.get('dependencies',[]) if d.get('uuid') in owned)]
+  except (OSError,KeyError,TypeError,ValueError) as error:fail('Tavern release version projection invalid: '+name+': '+str(error))
+  if any(v!=version for v in versions):fail('Tavern release version projection invalid: '+name+': owned version differs from '+current)
+ for name,token in TAVERN_RELEASE_TOKENS.items():
+  try:count=(ROOT/name).read_text(encoding='utf-8').count(token(current))
+  except OSError as error:fail('Tavern release version projection invalid: '+name+': '+str(error))
+  if count!=1:fail('Tavern release version projection invalid: '+name+': expected one '+current+' token, found '+str(count))
 
 def validate(config):
  if not isinstance(config.get('version'),list) or len(config['version'])!=3 or any(type(x) is not int or x<0 for x in config['version']):fail('invalid release version')

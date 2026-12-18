@@ -31,8 +31,7 @@ def runtime_sources():
 
 
 def resource_paths():
-    return runtime_sources() | {BLOCK, TERRAIN, 'data/baseline-reconciliation.json',
-                                'data/launch-repair-reference.json'} | {
+    return runtime_sources() | {BLOCK, TERRAIN} | {
         f'runtime/RP/textures/kaleidoscope_tavern_jar/entity/deco/{size}_chalkboard.png'
         for size in ('small', 'large')}
 
@@ -200,15 +199,6 @@ def check(root=ROOT):
             if any(identifier in path.read_text() for identifier in identifiers):
                 consumers.add(path.relative_to(root).as_posix())
     assert consumers == {BLOCK}, ('Chalkboard route ownership changed', consumers)
-    # Retire this domain's old source projections, not an inverse repair ledger.
-    ledger = read(root/'data/baseline-reconciliation.json')
-    for section in ('files','reviewedFunctionalDeltas'):
-        assert not runtime_sources() & set(ledger.get(section,{}))
-    for section in ('reviewedFunctionalDeltaLayers','reviewedAssetDeltaLayers'):
-        for layer in ledger.get(section,[]): assert not runtime_sources() & set(layer['files'])
-    launch = read(root/'data/launch-repair-reference.json')
-    for section in ('reviewedChanges','newRuntimeFiles'):
-        assert not runtime_sources() & set(launch.get(section,{}))
     return {'slices':8,'cardinal_representatives':['north','east'],'source_exterior_areas':results,
             'source_mirror':False,'engine_verified':False,'bottom_v_visual_proof':False}
 
