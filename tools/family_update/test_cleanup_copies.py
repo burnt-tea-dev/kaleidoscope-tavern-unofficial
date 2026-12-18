@@ -31,6 +31,7 @@ class ContextTests(unittest.TestCase):
         self.write(self.source / 'family/upstream.lock.json', {'source': str(self.root / 'private-source')})
         self.write(self.proof, {'world_source': str(self.snapshot)})
         self.write(self.report, {'world_source': str(self.snapshot)})
+        self.write(m.MAINTENANCE_ROOT / 'config/current.json', {'output_dir': str(self.root / 'live')})
         self.patcher = patch.multiple(m.c, CONFIG=config, CONFIG_PATH=self.config_path, Q=self.quality, T=self.source, R=self.root / 'cleanup-output', B=self.root / 'bds', W=self.root / 'bds/worlds/Live', SOURCES={'tavern': self.source}, EXTENSION=self.root / 'private-source', LEASE=self.root / 'lease.json')
         self.patcher.start()
         self.addCleanup(self.patcher.stop)
@@ -106,6 +107,35 @@ class ContextTests(unittest.TestCase):
         self.assertTrue((recent / 'manifest.json').is_file())
         self.assertTrue((protected / 'manifest.json').is_file())
         self.assertIn('protected', next(r for r in planned['outputs'] if r['output'] == str(active))['reason'])
+
+    def test_declared_unreleased_run_is_protected_whole_and_must_exist(self):
+        runs = Path(m.c.CONFIG['retention_root']) / 'runs'
+        pending = runs / 'pending'
+        pack = pending / 'owner/batch-inputs/Pack/BP'
+        self.write(pack / 'manifest.json', {'header': {'uuid': 'fixture'}, 'modules': []})
+        old = pack.stat().st_mtime - 73 * 60 * 60
+        for path in [pack, *pack.rglob('*')]:
+            os.utime(path, (old, old))
+
+        def planned():
+            with patch.object(m.retention, '_assert_idle'):
+                return m.retention.plan(runs.parent, **m.cleanup_context())['outputs']
+
+        self.assertEqual([t['path'] for row in planned() for t in row['delete']], [str(pack)])
+        for declared, accepted in (([str(pending)], True), ([str(runs / 'typo')], False), ([str(pack)], False)):
+            config = {**m.c.CONFIG, 'retained_runs': declared}
+            self.write(self.config_path, config)
+            with self.subTest(declared=declared), patch.object(m.c, 'CONFIG', config):
+                if accepted:
+                    self.assertEqual([row['delete'] for row in planned()], [[]])
+                else:
+                    with self.assertRaisesRegex(ValueError, 'retained_runs'):
+                        m.cleanup_context()
+
+    def test_unknown_current_live_run_retires_nothing(self):
+        self.assertTrue(m.cleanup_context()['recovery_ready'])
+        (m.MAINTENANCE_ROOT / 'config/current.json').unlink()
+        self.assertFalse(m.cleanup_context()['recovery_ready'])
 
     def test_historical_command_paths_do_not_hide_actual_report_dependencies(self):
         ci_report = self.root / 'former-ci-host/station-functional.json'

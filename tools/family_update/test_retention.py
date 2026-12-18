@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from family_update import retention as m
+from family_update import retention as m, storage
 
 class RetentionTests(unittest.TestCase):
     def setUp(self):
@@ -419,6 +419,28 @@ class RetentionTests(unittest.TestCase):
         nested.mkdir()
         with patch.object(m, '_mount_paths', return_value={nested}):
             self.assertEqual(self.row(self.plan(), self.a)['delete'], [])
+        with patch.object(m, '_mount_paths', return_value={self.root, historical}):
+            self.assertTrue(self.row(self.plan(), self.a)['delete'])
+            with self.assertRaisesRegex(ValueError, 'Mounted'):
+                m._safe_path(historical / 'run', self.root, m._mount_paths())
+    def test_bind_mounted_names_share_process_and_reference_guards(self):
+        other = Path('/other-name')
+        table = [('8:1', Path('/'), Path('/')), ('8:2', Path('/data'), self.root), ('8:2', Path('/'), other)]
+        alias = other / 'data' / self.a.relative_to(self.root)
+        proc = self.root / 'fake-proc'
+        (proc / '123456').mkdir(parents=True)
+        with patch('family_update.storage.mount_table', return_value=table), \
+                patch.object(m, 'mount_table', return_value=table):
+            self.assertEqual(storage.mount_names(self.a), {self.a, alias})
+            self.assertTrue(self.row(self.plan(proc_root=proc), self.a)['delete'])
+            (proc / '123456/cmdline').write_bytes(b'server\0--world=' + str(alias / 'db').encode())
+            self.assertEqual(self.row(self.plan(proc_root=proc), self.a)['delete'], [])
+            (proc / '123456/cmdline').unlink()
+            (proc / '123456/cwd').symlink_to(alias)
+            with self.assertRaisesRegex(RuntimeError, 'active process'):
+                storage.assert_idle(self.a, proc)
+            (proc / '123456/cwd').unlink()
+            self.assertEqual(self.row(self.plan(proc_root=proc, references=[alias]), self.a)['delete'], [])
     def test_plan_metadata_change_refuses_execution_without_marker(self):
         p = self.plan()
         self.modify(self.a, 'poststart-verification.json', lambda d: d.update(receipt_sha256='new'))

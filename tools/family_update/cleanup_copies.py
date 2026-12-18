@@ -80,10 +80,18 @@ def cleanup_context(track=None):
             if present(run):
                 references.add(run)
 
+    # A prepared release that is not installed yet has no installation record.
+    # Its local declaration is already a reference above; a wrong one must not
+    # silently leave that release unprotected.
+    for path in map(Path, current.get('retained_runs', [])):
+        if path.parent != runs or path not in references:
+            raise ValueError('retained_runs must name an existing run directory: ' + str(path))
+
     references.update(path.resolve() for path in tuple(references))
     backup_configured = declared_backup_state or backup_state in references
     recovery_points = backups.get('current', [])
-    recovery_ready = all(output in references for output in active_outputs) and (
+    # Without the current selector the live run is unknown, so nothing is retired.
+    recovery_ready = bool(selector.get('output_dir')) and all(output in references for output in active_outputs) and (
         not backup_configured or bool(recovery_points) and
         all(Path(point[key]) in references for point in recovery_points for key in ('backup', 'receipt'))
     )

@@ -208,7 +208,7 @@ STOPPED／零玩家／實際無該 BDS 程序、未變的 completed previous lea
 取得 lease 後再核同一交接，寫既有 `deployment-initial-state.json`；ERROR 或 failed owner 不放行。
 若交接時仍 RUNNING，同樣必須明確為零玩家，才可進入正常停服流程。
 retention 與 guard 共用 world gate，核真 first／restart 及新 active world 綁定後，
-沿既有精確 cleanup plan 保留最新一套完整舊回退、退役舊 generated copies；不把初始化寫成遷移。
+按[退役副本清理](#退役副本清理)處理舊 generated copies；不把初始化寫成遷移。
 
 主機容量暫不足時，可在不可變設定指定 `native_capacity_wait_seconds`（整數
 1–7200）。僅首次 `update --execute` 在 capture、候選與 lease 前有界等待；
@@ -499,6 +499,15 @@ reviewed integration 仍須通過完整家族靜態門檻及同次停服副本�
 ### 共用完整世界備份
 
 本機政策 `world_backup_state` 指向跨部署入口共用的備份索引。索引 `current` 是記錄陣列，每筆用來源世界的絕對路徑 `world` 辨識，持有自己的 `backup`、`receipt`、`aliases`、`verified_at` 和 `pending_retirement`。`tools/world_backup.py` 核對完整替代副本後，只退役同一世界的前一份；其他世界的目前備份及別名也受保護。沿用現有備份逐檔清單，不依賴舊部署證據鏈；來源世界與明列保護目錄不允許刪除。啟動前的重複全世界備份由主機設定停用。
+
+### 退役副本清理
+
+`cleanup-copies` 和 `cleanup-engine-inputs` 預設只預覽，加 `--execute` 才刪除。兩者只讀現役紀錄：清理設定、政策、維護租約、上游鎖、`current.json` 和共用備份索引。紀錄直接寫出的路徑，以及租約和 `current.json` 所指的整個 run，都受保護。
+
+- 舊 run 內的歷史引用不再追讀。現役紀錄引用的路徑若已不存在，會列在 `missing_references`，不會中止清理。
+- 讀不到 `current.json`，或備份索引所列的備份、收據不存在時，不會刪除任何項目。
+- 已備妥但尚未安裝的發行沒有安裝紀錄。把它的 run 目錄寫入設定的 `retained_runs`，安裝或放棄後再移除。所列目錄不存在時，指令會中止。
+- `retention_root` 可以是掛載點。其下的其他掛載點不會清理。
 
 ### 同 UUID 的正式服現選包修復
 

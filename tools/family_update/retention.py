@@ -9,7 +9,7 @@ import shutil
 import stat
 import tempfile
 import time
-from .storage import assert_idle
+from .storage import assert_idle, mount_names, mount_table
 from family_guard import world_acceptance
 
 MARKER = 'retired-copies.json'
@@ -57,13 +57,7 @@ def _overlap(a, b):
 
 
 def _mount_paths():
-    mounts = set()
-    for line in Path('/proc/self/mountinfo').read_text().splitlines():
-        value = line.split()[4]
-        for escaped, actual in [('\\040', ' '), ('\\011', '\t'), ('\\012', '\n'), ('\\134', '\\')]:
-            value = value.replace(escaped, actual)
-        mounts.add(Path(value))
-    return mounts
+    return {point for _, _, point in mount_table()}
 
 
 def _safe_path(p, root, mounts, allow_mount=False):
@@ -74,9 +68,11 @@ def _safe_path(p, root, mounts, allow_mount=False):
     for parent in (p, *p.parents):
         if parent.is_symlink():
             raise ValueError('Symlink retention path: ' + str(parent))
-        if not allow_mount and parent in mounts and (parent == root or root in parent.parents):
+        # The configured root may itself be a mount point. Anything mounted
+        # below it belongs to another owner and is never a deletion target.
+        if not allow_mount and parent in mounts and root in parent.parents:
             raise ValueError('Mounted retention ancestor: ' + str(parent))
-    if not allow_mount and (p in mounts or (p != root and any(p in mount.parents for mount in mounts))):
+    if not allow_mount and p != root and (p in mounts or any(p in mount.parents for mount in mounts)):
         raise ValueError('Mounted retention path: ' + str(p))
 
 
@@ -153,7 +149,8 @@ def _context(protected, lease, references):
             guards.add(path)
             state = json.loads(path.read_text()) if path.exists() else {}
         guards.update(_paths(state))
-    return sorted(guards), state
+    table = mount_table()
+    return sorted({name for guard in guards for name in mount_names(guard, table)}), state
 
 
 def _date(value):
@@ -537,7 +534,7 @@ def _assert_idle(output, proc_root):
     assert_idle(output, proc_root)
     # A validation process can close an FD between reads while keeping its
     # output/config path in argv and its cwd elsewhere. Preserve it as active.
-    prefix = str(output)
+    prefixes = [str(name) for name in mount_names(output)]
     for process in Path(proc_root).glob('[0-9]*'):
         if process.name == str(os.getpid()):
             continue
@@ -547,7 +544,7 @@ def _assert_idle(output, proc_root):
             continue
         for token in tokens:
             value = token.split('=', 1)[-1]
-            if value == prefix or value.startswith(prefix + '/'):
+            if any(value == prefix or value.startswith(prefix + '/') for prefix in prefixes):
                 raise RuntimeError('Cleanup output still referenced by an active process: ' + process.name)
 
 
