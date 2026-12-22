@@ -82,6 +82,52 @@
           "source_scope": "Separate author1.1.6 CF9087098. Branch divergence is reviewed in World Liquor family/world-liquor-26.1.2-1.1.6-review.json; Luck/BlockDrops/own registration adaptation remains incomplete. Does not replace the maintained1.21.1 gameplay reference; no full branch/client parity claimed."
         }
       ]
+    },
+    {
+      "name": "TaCZ",
+      "project_id": 1028108,
+      "author_id": 102359752,
+      "branches": [
+        {
+          "minecraft": "1.20.1",
+          "loader": "Forge",
+          "source_reference_file_ids": [
+            10115732
+          ],
+          "source_scope": "Author 1.2.0-hotfix2 is the Forge 1.20.1 porting baseline. This reference tracks the release metadata; adoption and gameplay parity remain to be verified."
+        },
+        {
+          "minecraft": "1.21.1",
+          "loader": "NeoForge",
+          "source_reference_file_ids": [
+            10115790
+          ],
+          "source_scope": "Author 1.2.0-hotfix2 is tracked as a NeoForge 1.21.1 comparison reference. The Forge 1.20.1 release remains the porting baseline."
+        }
+      ]
+    },
+    {
+      "name": "Order To Cook",
+      "project_id": 1471589,
+      "author_id": 136871129,
+      "branches": [
+        {
+          "minecraft": "1.20.1",
+          "loader": "Forge",
+          "source_reference_file_ids": [
+            8630046
+          ],
+          "source_scope": "Public Forge 1.20.1 release 1.3.6 is the release-watch reference. The port uses Forge source version 1.3.7a at e59e3db."
+        },
+        {
+          "minecraft": "1.21.1",
+          "loader": "NeoForge",
+          "source_reference_file_ids": [
+            8630047
+          ],
+          "source_scope": "Public NeoForge 1.21.1 release 1.3.6 is the release-watch reference. NeoForge source version 1.3.7a at e59e3db is a comparison reference."
+        }
+      ]
     }
   ]
 }
